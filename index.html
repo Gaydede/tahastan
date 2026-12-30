@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d1218">
+  <meta name="description" content="Tahastan — Mobil tarayıcı tabanlı, low-poly dark fantasy aksiyon-strateji oyunu.">
+  <title>TAHASTAN — Karanlık Diyar</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230d1218'/%3E%3Cpath d='M32 10 L50 18 V34 C50 45 41 53 32 56 C23 53 14 45 14 34 V18 Z' fill='%238c2d2d' stroke='%23cfa156' stroke-width='3'/%3E%3Cpath d='M32 18 V46 M23 28 H41' stroke='%23ece3d3' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./css/style.css">
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="app" aria-label="Tahastan Oyun Alanı">
+    <h1 class="sr-only">Tahastan — Dark Fantasy Strateji Haritası</h1>
+
+    <!-- 3D WebGL Kanvas Katmanı -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Üstüne Yansıtılan Keskin Yerleşim ve Düşman Etiketleri -->
+    <div id="world-labels" aria-hidden="false"></div>
+
+    <!-- Dikey Ekran Önerisi -->
+    <div id="orientation-hint" class="orientation-hint" role="status">
+      <span>📱 En rahat kontrol için ekranı yatay (landscape) çevirin</span>
+      <button id="btn-dismiss-orientation" type="button" aria-label="Uyarıyı kapat">✕</button>
+    </div>
+
+    <!-- Üst Durum Çubuğu (HUD) -->
+    <header id="top-hud" class="top-hud">
+      <div class="hud-group hud-time" id="hud-time-box">
+        <span class="time-dot" id="hud-time-dot"></span>
+        <div class="time-text">
+          <div class="time-main">
+            <span id="hud-day">Gün 1</span>
+            <span class="sep">·</span>
+            <span id="hud-clock">08:30</span>
+          </div>
+          <div class="time-sub">
+            <span id="hud-phase">Gündüz</span>
+            <span class="sep">·</span>
+            <span id="hud-time-state">DURAKLATILDI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-stats" aria-label="Birlik Durumu">
+        <div class="stat-pill" title="Altın">
+          <span class="stat-icon stat-icon--gold">◆</span>
+          <span class="stat-val" id="hud-gold">260</span>
+        </div>
+        <div class="stat-pill" title="Birlik Sayısı">
+          <span class="stat-icon stat-icon--party">⚔</span>
+          <span class="stat-val" id="hud-party">6/20</span>
+        </div>
+        <div class="stat-pill" id="stat-food-pill" title="Erzak">
+          <span class="stat-icon stat-icon--food">🍞</span>
+          <span class="stat-val" id="hud-food">24</span>
+        </div>
+        <div class="stat-pill" id="stat-morale-pill" title="Moral">
+          <span class="stat-icon stat-icon--morale">⚑</span>
+          <span class="stat-val" id="hud-morale">84%</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-actions">
+        <button id="btn-dev-toggle" class="icon-btn" type="button" aria-pressed="false" title="Geliştirici Modu">
+          <span>🛠</span>
+          <span class="btn-label">Dev</span>
+        </button>
+        <button id="btn-fullscreen" class="icon-btn" type="button" title="Tam Ekran">
+          <span id="fullscreen-icon">⛶</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Lanetli Bölge / Açlık Uyarı Bandı -->
+    <div id="zone-banner" class="zone-banner hidden" role="status"></div>
+
+    <!-- Geliştirici Modu Paneli -->
+    <aside id="dev-panel" class="dev-panel hidden" aria-label="Geliştirici Modu">
+      <div class="dev-panel__header">
+        <span class="dev-badge">DEV MODU</span>
+        <span class="dev-hint">Koordinat almak için haritaya dokun</span>
+      </div>
+
+      <div class="dev-coord-row">
+        <code id="dev-coord-output">x: --, z: --</code>
+        <button id="btn-dev-copy" class="dev-btn dev-btn--accent" type="button">📋 Kopyala</button>
+      </div>
+
+      <div class="dev-actions-row">
+        <label class="dev-btn dev-btn--file" for="input-dev-map">
+          🗺️ Harita Test Et
+          <input id="input-dev-map" type="file" accept="image/*" hidden>
+        </label>
+        <button id="btn-dev-map-reset" class="dev-btn hidden" type="button">↩ Varsayılan</button>
+        <button id="btn-dev-grid" class="dev-btn" type="button" aria-pressed="false"># Izgara</button>
+        <button id="btn-dev-decor" class="dev-btn" type="button" aria-pressed="true">🌲 3D Dekor</button>
+        <button id="btn-dev-reset-save" class="dev-btn dev-btn--danger" type="button">↺ Sıfırla</button>
+      </div>
+
+      <div id="dev-map-status" class="dev-map-status">Aktif Harita: Prosedürel Yedek Harita</div>
+    </aside>
+
+    <!-- Alt Başparmak Kontrolleri -->
+    <div class="bottom-left-controls">
+      <button id="btn-center-party" class="thumb-btn thumb-btn--secondary" type="button" title="Birliğe Odaklan">
+        <span class="thumb-icon">⌖</span>
+        <span class="thumb-text">Odaklan</span>
+      </button>
+      <button id="btn-open-party" class="thumb-btn thumb-btn--party" type="button" title="Birlik, Kargo ve Rehber">
+        <span class="thumb-icon">⚔</span>
+        <span class="thumb-text">Birlik</span>
+        <span id="party-upgrade-badge" class="upgrade-dot hidden" aria-label="Terfi hazır">⬆</span>
+      </button>
+    </div>
+
+    <div class="bottom-right-controls">
+      <button id="btn-wait-time" class="thumb-btn thumb-btn--wait" type="button" aria-pressed="false">
+        <span class="thumb-icon" id="wait-icon">⏳</span>
+        <span class="thumb-text-wrap">
+          <span class="thumb-text" id="wait-label">Bekle</span>
+          <span class="thumb-sub" id="wait-sub">Dokun / Basılı tut</span>
+        </span>
+      </button>
+    </div>
+
+    <!-- 1. YERLEŞİM MENÜSÜ (Asker, Pazar, Dinlen, Bilgi) -->
+    <section id="settlement-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settlement-title">
+      <div class="modal-sheet modal-sheet--tall">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="settlement-type-culture">ŞEHİR · DEMİR YEMİNLİLER</div>
+            <h2 class="modal-title" id="settlement-title">Karakale</h2>
+          </div>
+          <button id="btn-close-settlement" class="icon-btn icon-btn--close" type="button" aria-label="Kapat">✕</button>
+        </div>
+
+        <div id="settlement-quick-meta" class="quick-meta-strip"></div>
+
+        <nav id="settlement-tabs" class="modal-tabs" aria-label="Yerleşim Sekmeleri">
+          <button type="button" class="tab-btn is-active" data-tab="recruit">⚔ Asker</button>
+          <button type="button" class="tab-btn" data-tab="trade">⚖ Pazar</button>
+          <button type="button" class="tab-btn" data-tab="rest">🔥 Dinlen</button>
+          <button type="button" class="tab-btn" data-tab="info">📜 Bilgi</button>
+        </nav>
+
+        <div id="settlement-tab-content" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- 2. BİRLİK, KARGO & REHBER MENÜSÜ -->
+    <section id="party-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="party-modal-title">
+      <div class="modal-sheet modal-sheet--tall">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">SANCAK &amp; LOJİSTİK</div>
+            <h2 class="modal-title" id="party-modal-title">Birlik &amp; Çanta</h2>
+          </div>
+          <button id="btn-close-party" class="icon-btn icon-btn--close" type="button" aria-label="Kapat">✕</button>
+        </div>
+
+        <div id="party-quick-meta" class="quick-meta-strip"></div>
+
+        <nav id="party-tabs" class="modal-tabs" aria-label="Birlik Sekmeleri">
+          <button type="button" class="tab-btn is-active" data-tab="troops">⚔ Askerler</button>
+          <button type="button" class="tab-btn" data-tab="cargo">🎒 Kargo</button>
+          <button type="button" class="tab-btn" data-tab="guide">🎯 Rehber</button>
+        </nav>
+
+        <div id="party-tab-content" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- 3. KARANLIK FANTEZİ OLAY SEÇİM KARTI -->
+    <section id="event-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="event-title">
+      <div class="modal-sheet modal-sheet--event">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="event-eyebrow">LANETLİ BÖLGE</div>
+            <h2 class="modal-title" id="event-title">Sisteki Batık Kervan</h2>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="settlement-desc" id="event-desc"></p>
+          <div id="event-choices" class="choice-stack"></div>
+          <div id="event-result" class="result-stack hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. DÜŞMAN KARŞILAŞMASI & TAKTİK ÇATIŞMA -->
+    <section id="encounter-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="encounter-title">
+      <div class="modal-sheet modal-sheet--combat">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="encounter-eyebrow">KARŞILAŞMA</div>
+            <h2 class="modal-title" id="encounter-title">Yol Haydutları</h2>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="settlement-desc" id="encounter-desc"></p>
+          <div id="encounter-compare" class="settlement-meta-grid"></div>
+          <div id="encounter-actions" class="choice-stack"></div>
+          <div id="encounter-result" class="result-stack hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Anlık Bildirim (Toast) -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </main>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

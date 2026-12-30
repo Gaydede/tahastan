@@ -13,7 +13,7 @@ import {
 } from '../core/state.js';
 import { saveGameState } from '../core/storage.js';
 
-export function createEncounterModal(state, { onVictory, onDisengage, onStateChange }) {
+export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisengage, onStateChange }) {
   const modal = document.getElementById('encounter-modal');
   const elEyebrow = document.getElementById('encounter-eyebrow');
   const elTitle = document.getElementById('encounter-title');
@@ -64,9 +64,13 @@ export function createEncounterModal(state, { onVictory, onDisengage, onStateCha
     elActions.classList.remove('hidden');
 
     elActions.innerHTML = `
-      <button type="button" id="btn-clash-fight" class="choice-card choice-card--combat">
-        <strong>⚔ Çarpışmaya Gir (Taktik Çatışma)</strong>
-        <span>Ganimet, altın ve terfi TP kazan · (Faz 3'te 3D Arena)</span>
+      <button type="button" id="btn-clash-3d" class="choice-card choice-card--combat">
+        <strong>⚔ 3D Savaş Arenasına Gir (Kendin Savaş)</strong>
+        <span>Kılıç, kalkan, joystick ve birlik emirleriyle canlı 3D muharebe!</span>
+      </button>
+      <button type="button" id="btn-clash-fight" class="choice-card">
+        <strong>⚡ Hızlı Taktik Çatışma (Oto-Savaş)</strong>
+        <span>Askerlerini otomatik çarpıştırıp anında sonucu gör</span>
       </button>
       <button type="button" id="btn-clash-bribe" class="choice-card" ${state.gold >= bribeCost ? '' : 'disabled'}>
         <strong>💰 Haraç Öde ve Geç (-${bribeCost} Altın)</strong>
@@ -78,6 +82,13 @@ export function createEncounterModal(state, { onVictory, onDisengage, onStateCha
       </button>
     `;
 
+    document.getElementById('btn-clash-3d')?.addEventListener('click', () => {
+      const targetBand = band;
+      modal.classList.add('hidden');
+      activeBand = null;
+      state.modalOpen = false;
+      onEnterArena3D?.(targetBand);
+    });
     document.getElementById('btn-clash-fight')?.addEventListener('click', () => resolveBattle(band, playerPower, enemyPower));
     document.getElementById('btn-clash-bribe')?.addEventListener('click', () => {
       state.gold = Math.max(0, state.gold - bribeCost);

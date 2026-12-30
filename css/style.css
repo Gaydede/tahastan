@@ -1146,3 +1146,329 @@ body {
     justify-content: flex-start;
   }
 }
+
+
+/* ==========================================================================
+   FAZ 3 — 3D SAVAŞ ARENASI MOBİL KONTROL KATMANI (MULTI-TOUCH)
+   ========================================================================== */
+
+.battle-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.battle-look-zone {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.battle-crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(246, 224, 180, 0.85);
+  background: rgba(20, 22, 26, 0.4);
+  pointer-events: none;
+}
+
+.battle-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 10px) 8px calc(var(--safe-left) + 10px);
+  background: linear-gradient(180deg, rgba(10, 12, 16, 0.85) 0%, rgba(10, 12, 16, 0) 100%);
+  pointer-events: none;
+}
+
+.battle-orders {
+  display: flex;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.order-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(194, 156, 94, 0.34);
+  background: rgba(18, 20, 25, 0.84);
+  color: #cbc2b2;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-panel);
+}
+
+.order-btn.is-active {
+  background: rgba(114, 78, 30, 0.88);
+  border-color: #f0be6b;
+  color: #fff1d1;
+}
+
+.battle-center-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  background: rgba(15, 17, 22, 0.84);
+  border: 1px solid var(--border-brass);
+  box-shadow: var(--shadow-panel);
+  min-width: 175px;
+}
+
+.battle-score-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.score-ally { color: #8fd2ef; }
+.score-enemy { color: #f2968e; }
+.score-sep { opacity: 0.35; }
+
+.battle-hp-bar {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(255, 220, 180, 0.22);
+  overflow: hidden;
+}
+
+.battle-hp-bar__fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8e2424, #cf483e);
+  transition: width 0.14s ease;
+}
+
+.battle-hp-bar__text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.battle-biome-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+}
+
+.battle-top-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.battle-cam-btn {
+  font-size: 12px;
+  padding: 0 10px;
+}
+
+.battle-retreat-btn {
+  border-color: rgba(196, 74, 68, 0.55);
+}
+
+.battle-feed {
+  position: absolute;
+  top: calc(var(--safe-top) + 86px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 6px;
+  background: rgba(16, 18, 22, 0.86);
+  border: 1px solid var(--border-brass-strong);
+  color: #f6e2be;
+  font-size: 12.5px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Sol Alt: Sanal Joystick */
+.battle-joystick-wrap {
+  position: absolute;
+  left: calc(var(--safe-left) + 20px);
+  bottom: calc(var(--safe-bottom) + 18px);
+  pointer-events: auto;
+}
+
+.battle-joystick {
+  position: relative;
+  width: 122px;
+  height: 122px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(24, 26, 32, 0.45) 0%, rgba(12, 14, 18, 0.72) 100%);
+  border: 2px solid rgba(194, 156, 94, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.battle-joystick.is-sprinting {
+  border-color: #f0be6b;
+  box-shadow: 0 0 18px rgba(226, 141, 59, 0.4);
+}
+
+.battle-joystick__knob {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e4be7a, #8d652a);
+  border: 2px solid rgba(255, 240, 204, 0.75);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.battle-sprint-tag {
+  position: absolute;
+  top: -18px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #f0be6b;
+  opacity: 0;
+  transition: opacity 0.15s;
+  pointer-events: none;
+}
+
+.battle-joystick.is-sprinting .battle-sprint-tag {
+  opacity: 1;
+}
+
+/* Sağ Alt: Saldırı & Blok Başparmak Butonları */
+.battle-combat-btns {
+  position: absolute;
+  right: calc(var(--safe-right) + 18px);
+  bottom: calc(var(--safe-bottom) + 18px);
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  pointer-events: auto;
+}
+
+.combat-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #fff3da;
+  font-family: var(--font-display);
+  cursor: pointer;
+  touch-action: none;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  transition: transform 0.08s ease;
+}
+
+.combat-btn:active,
+.combat-btn.is-active {
+  transform: scale(0.93);
+}
+
+.combat-btn--attack {
+  width: 82px;
+  height: 82px;
+  border: 2px solid #e6a85c;
+  background: radial-gradient(circle at 35% 28%, rgba(164, 48, 42, 0.94), rgba(84, 20, 20, 0.95));
+}
+
+.combat-btn--block {
+  width: 68px;
+  height: 68px;
+  border: 2px solid rgba(152, 184, 212, 0.65);
+  background: radial-gradient(circle at 35% 28%, rgba(46, 74, 98, 0.92), rgba(22, 34, 48, 0.94));
+}
+
+.combat-btn--block.is-active {
+  border-color: #9be0ff;
+  box-shadow: 0 0 20px rgba(100, 195, 240, 0.5);
+}
+
+.combat-btn__cd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(8, 10, 14, 0.58);
+  pointer-events: none;
+}
+
+.combat-btn__icon {
+  position: relative;
+  z-index: 1;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.combat-btn__label {
+  position: relative;
+  z-index: 1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.battle-res-btn {
+  width: 100%;
+  min-height: 46px;
+}
+
+@media (max-width: 640px) {
+  .battle-top-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .battle-center-hud {
+    order: 3;
+    width: 100%;
+  }
+
+  .battle-joystick {
+    width: 108px;
+    height: 108px;
+  }
+
+  .combat-btn--attack {
+    width: 74px;
+    height: 74px;
+  }
+
+  .combat-btn--block {
+    width: 62px;
+    height: 62px;
+  }
+}

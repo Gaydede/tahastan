@@ -222,6 +222,84 @@
       </div>
     </section>
 
+    <!-- 5. 3D SAVAŞ ARENASI MOBİL KONTROL KATMANI (FAZ 3) -->
+    <section id="battle-overlay" class="battle-overlay hidden" aria-label="3D Savaş Arenası">
+      <!-- Sağ & Orta Ekran Sürüklemeli Kamera Bakış Alanı -->
+      <div id="battle-look-zone" class="battle-look-zone" aria-hidden="true"></div>
+
+      <!-- 1. Şahıs Nişangah Noktası -->
+      <div id="battle-crosshair" class="battle-crosshair hidden" aria-hidden="true"></div>
+
+      <!-- Savaş Üst Arayüzü: Emirler · Sayaç/Can · Kamera/Çekil -->
+      <div class="battle-top-bar">
+        <div id="battle-orders" class="battle-orders" role="group" aria-label="Birlik Emirleri">
+          <button type="button" class="order-btn" data-order="follow">⚑ Takip</button>
+          <button type="button" class="order-btn is-active" data-order="charge">⚔ Hücum</button>
+          <button type="button" class="order-btn" data-order="hold">🛡 Koru</button>
+        </div>
+
+        <div class="battle-center-hud">
+          <div class="battle-score-row">
+            <span class="score-ally">⚔ Dost <strong id="battle-allies-count">0</strong></span>
+            <span class="score-sep">|</span>
+            <span class="score-enemy">☠ Düşman <strong id="battle-enemies-count">0</strong></span>
+          </div>
+          <div class="battle-hp-bar">
+            <div id="battle-hp-fill" class="battle-hp-bar__fill" style="width: 100%"></div>
+            <span id="battle-hp-text" class="battle-hp-bar__text">100 / 100</span>
+          </div>
+          <div id="battle-biome-label" class="battle-biome-label">Karanlık Orman</div>
+        </div>
+
+        <div class="battle-top-actions">
+          <button id="btn-battle-camera" type="button" class="icon-btn battle-cam-btn">🎥 3. Şahıs</button>
+          <button id="btn-battle-retreat" type="button" class="icon-btn battle-retreat-btn" title="Geri Çekil">🏳</button>
+        </div>
+      </div>
+
+      <!-- Kısa Savaş Geri Bildirimi (Hasar / Blok / Emir) -->
+      <div id="battle-feed" class="battle-feed hidden" role="status"></div>
+
+      <!-- Sol Alt: Yarı Saydam Sanal Joystick -->
+      <div class="battle-joystick-wrap">
+        <div id="battle-joystick" class="battle-joystick" aria-label="Hareket Joystick">
+          <div id="battle-joystick-knob" class="battle-joystick__knob"></div>
+          <span class="battle-sprint-tag">KOŞU</span>
+        </div>
+      </div>
+
+      <!-- Sağ Alt: Başparmak Saldırı & Blok Butonları -->
+      <div class="battle-combat-btns">
+        <button id="btn-battle-block" type="button" class="combat-btn combat-btn--block" aria-label="Blok / Kalkan">
+          <span class="combat-btn__icon">🛡</span>
+          <span class="combat-btn__label">BLOK</span>
+        </button>
+        <button id="btn-battle-attack" type="button" class="combat-btn combat-btn--attack" aria-label="Saldırı / Kılıç">
+          <div id="battle-attack-cd" class="combat-btn__cd" style="height: 0%"></div>
+          <span class="combat-btn__icon">⚔</span>
+          <span class="combat-btn__label">SALDIR</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. SAVAŞ SONU GANİMET & TERFİ EKRANI -->
+    <section id="battle-result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="battle-result-title">
+      <div class="modal-sheet modal-sheet--combat">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow" id="battle-result-eyebrow">SAVAŞ SONU</div>
+            <h2 class="modal-title" id="battle-result-title">Zafer!</h2>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="settlement-desc" id="battle-result-text"></p>
+          <div id="battle-result-stats" class="settlement-meta-grid"></div>
+          <div id="battle-result-badges" class="outcome-badges"></div>
+          <div id="battle-result-actions" class="result-stack"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Anlık Bildirim (Toast) -->
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>

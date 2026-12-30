@@ -1,5 +1,5 @@
 /**
- * TAHASTAN — Ana Uygulama Başlatıcı (Faz 2: Ekonomi, Birlik, Haydutlar & Karanlık Olaylar)
+ * TAHASTAN — Ana Uygulama Başlatıcı (Faz 1 + Faz 2 + Faz 3: 3D Savaş Arenası)
  */
 
 import * as THREE from 'three';
@@ -20,21 +20,29 @@ import { createSettlementModal } from './ui/settlementModal.js';
 import { createPartyModal } from './ui/partyModal.js';
 import { createEventModal } from './ui/eventModal.js';
 import { createEncounterModal } from './ui/encounterModal.js';
+import { createBattleUI } from './ui/battleUI.js';
+import { startBattleSession } from './battle/battleEngine.js';
 
 function bootstrap() {
   const container = document.getElementById('canvas-container');
   const labelsContainer = document.getElementById('world-labels');
+  const topHudEl = document.getElementById('top-hud');
+  const bottomLeftEl = document.querySelector('.bottom-left-controls');
+  const bottomRightEl = document.querySelector('.bottom-right-controls');
+  const devPanelEl = document.getElementById('dev-panel');
+  const zoneBannerEl = document.getElementById('zone-banner');
 
   // 1. Merkezi Oyun Durumu (localStorage v2)
   const state = createInitialState();
 
-  // 2. 3D Sahne & Harita Zemini (Prosedürel Harita + 3D Dağ/Orman Dekoru)
+  // 2. 3D Sahne & Harita Zemini
   const { scene, camera, renderer, updateAtmosphere, resize } = createOverworldScene(container);
   const terrain = createTerrain(scene);
 
-  // 3. Oyuncu Piyonu
+  // 3. Oyuncu Piyonu & Aktif Savaş Oturumu
   const pawn = createPlayerPawn(scene, state);
   let chasingBand = null;
+  let activeBattle = null;
 
   // 4. Raycaster
   const raycaster = new THREE.Raycaster();
@@ -57,6 +65,19 @@ function bootstrap() {
     },
   });
 
+  function setOverworldUiVisible(visible) {
+    topHudEl.classList.toggle('hidden', !visible);
+    bottomLeftEl.classList.toggle('hidden', !visible);
+    bottomRightEl.classList.toggle('hidden', !visible);
+    labelsContainer.classList.toggle('hidden', !visible);
+    if (!visible) {
+      devPanelEl.classList.add('hidden');
+      zoneBannerEl.classList.add('hidden');
+    } else if (state.dev.enabled) {
+      devPanelEl.classList.remove('hidden');
+    }
+  }
+
   function advanceTimeByHours(hours) {
     state.hour += hours;
     while (state.hour >= 24) {
@@ -65,7 +86,7 @@ function bootstrap() {
     }
     updateSurvival(state, hours, {
       onNotify: (msg) => hud.showToast(msg, 2800),
-      onTriggerEvent: null, // Handa dinlenirken yol olayı çıkmasın
+      onTriggerEvent: null,
     });
   }
 
@@ -75,7 +96,7 @@ function bootstrap() {
     onStateChange: () => hud.update(),
   });
 
-  createPartyModal(state, {
+  const partyModal = createPartyModal(state, {
     showToast: hud.showToast,
     onStateChange: () => hud.update(),
   });
@@ -84,8 +105,56 @@ function bootstrap() {
     onStateChange: () => hud.update(),
   });
 
+  const battleUI = createBattleUI();
   let enemies = null;
+
+  function enterBattleArena3D(band) {
+    if (activeBattle || !band?.alive) return;
+
+    chasingBand = null;
+    pawn.stopMovement();
+    state.mode = 'battle';
+    state.modalOpen = false;
+    state.time.isWaitingToggle = false;
+    state.time.isWaitingHold = false;
+
+    setOverworldUiVisible(false);
+    battleUI.show();
+
+    activeBattle = startBattleSession({
+      renderer,
+      container,
+      state,
+      enemyBand: band,
+      ui: battleUI,
+      onComplete: (summary) => {
+        if (summary.type === 'victory') {
+          enemies?.defeatBand(band);
+        } else {
+          enemies?.disengageBand(band, state.player.x, state.player.z);
+        }
+        saveGameState(state);
+
+        // Savaş oturumunu kapat, sonuç/ganimet penceresini aç
+        battleUI.hide();
+        battleUI.showResultModal(summary, state, {
+          onReturnToMap: () => {
+            activeBattle?.dispose();
+            activeBattle = null;
+            state.mode = 'overworld';
+            setOverworldUiVisible(true);
+            hud.update();
+          },
+          onOpenParty: () => {
+            partyModal.open('troops');
+          },
+        });
+      },
+    });
+  }
+
   const encounterModal = createEncounterModal(state, {
+    onEnterArena3D: (band) => enterBattleArena3D(band),
     onVictory: (band) => {
       chasingBand = null;
       enemies?.defeatBand(band);
@@ -98,7 +167,7 @@ function bootstrap() {
   });
 
   function startEncounter(band) {
-    if (state.modalOpen || !band.alive) return;
+    if (state.mode !== 'overworld' || state.modalOpen || !band.alive) return;
     chasingBand = null;
     pawn.stopMovement();
     encounterModal.open(band);
@@ -107,7 +176,7 @@ function bootstrap() {
   // 6. Yerleşimler & Lanetli Bölgeler
   const worldEntities = createWorldEntities(scene, labelsContainer, {
     onSelectSettlement: (settlement) => {
-      if (state.modalOpen) return;
+      if (state.mode !== 'overworld' || state.modalOpen) return;
       if (state.dev.enabled) {
         devMode.pickCoordinate(settlement.x, settlement.z);
         return;
@@ -119,7 +188,7 @@ function bootstrap() {
   // 7. Haritada Gezen Düşman Grupları
   enemies = createRoamingEnemies(scene, labelsContainer, {
     onSelectEnemy: (band) => {
-      if (state.modalOpen || !band.alive) return;
+      if (state.mode !== 'overworld' || state.modalOpen || !band.alive) return;
       if (state.dev.enabled) {
         devMode.pickCoordinate(band.x, band.z);
         return;
@@ -159,10 +228,10 @@ function bootstrap() {
     }
   }
 
-  // 9. Dokunmatik Kamera
+  // 9. Dokunmatik Kamera (Sadece Overworld'de aktif)
   cameraRig = createCameraRig(camera, renderer.domElement, {
     onTap: (clientX, clientY) => {
-      if (state.modalOpen) return;
+      if (state.mode !== 'overworld' || state.modalOpen) return;
       const point = raycastGround(clientX, clientY);
       if (!point) return;
 
@@ -195,16 +264,19 @@ function bootstrap() {
   if (state.loadedFromSave) {
     hud.showToast(`Kayıt yüklendi — Gün ${state.day}`, 2000);
   } else {
-    hud.showToast('Tahastan’a hoş geldin! Yitik Köy’e uğra veya haydut avla.', 3200);
+    hud.showToast('Tahastan’a hoş geldin! Bir haydut grubuna dokunup 3D Savaşa girebilirsin.', 3400);
   }
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') saveGameState(state);
   });
   window.addEventListener('pagehide', () => saveGameState(state));
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', () => {
+    resize();
+    activeBattle?.resize();
+  });
 
-  // 10. Ana Oyun Döngüsü
+  // 10. Ana Oyun Döngüsü (Overworld <-> 3D Savaş Arenası)
   let lastTimestamp = performance.now();
   let elapsed = 0;
 
@@ -215,10 +287,15 @@ function bootstrap() {
     lastTimestamp = now;
     elapsed += dt;
 
-    // Modal açıkken zaman ve yürüyüş tamamen durur
+    // 3D Savaş Arenası modu
+    if (state.mode === 'battle' && activeBattle) {
+      activeBattle.update(dt);
+      return;
+    }
+
+    // Strateji Haritası (Overworld) modu
     let hoursDelta = 0;
     if (!state.modalOpen) {
-      // Bir düşmanı kovalıyorsak hedef koordinatını canlı güncelle
       if (chasingBand && chasingBand.alive) {
         pawn.setDestination(chasingBand.x, chasingBand.z, null);
       } else if (chasingBand && !chasingBand.alive) {
@@ -239,7 +316,6 @@ function bootstrap() {
 
       hoursDelta = updateTimeSystem(state, dt);
 
-      // Hayatta kalma (erzak, maaş, moral, firar, karanlık olay kartları)
       updateSurvival(state, hoursDelta, {
         onNotify: (msg) => hud.showToast(msg, 2800),
         onTriggerEvent: (eventData) => {

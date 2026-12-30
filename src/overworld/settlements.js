@@ -4,8 +4,10 @@
  */
 
 import * as THREE from 'three';
-import { SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js?v=4';
-import { CULTURES } from '../../data/culturesData.js?v=4';
+import { SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js?v=5';
+import { CULTURES } from '../../data/culturesData.js?v=5';
+import { FACTIONS } from '../../data/factionsData.js?v=5';
+import { getSettlementOwner } from '../core/diplomacy.js';
 
 export function createWorldEntities(scene, labelsContainer, { onSelectSettlement }) {
   const settlementObjects = [];
@@ -47,7 +49,6 @@ export function createWorldEntities(scene, labelsContainer, { onSelectSettlement
 
     scene.add(group);
 
-    // 3D üstüne yansıtılan keskin HTML etiket
     const labelEl = document.createElement('button');
     labelEl.type = 'button';
     labelEl.className = `map-label map-label--${data.type}`;
@@ -65,12 +66,14 @@ export function createWorldEntities(scene, labelsContainer, { onSelectSettlement
     settlementObjects.push({
       data,
       group,
+      bannerMat,
       labelEl,
+      nameEl: labelEl.querySelector('.map-label__name'),
       labelOffsetY: data.type === 'city' ? 6.4 : 3.9,
     });
   }
 
-  // 2. Lanetli Bölgeler (Dark Fantasy sis halkaları & kara dikilitaşlar)
+  // 2. Tehlike Bölgeleri
   for (const zone of CURSED_ZONES) {
     const group = new THREE.Group();
     group.position.set(zone.x, 0, zone.z);
@@ -88,9 +91,8 @@ export function createWorldEntities(scene, labelsContainer, { onSelectSettlement
     ring.position.y = 0.09;
     group.add(ring);
 
-    // 3 küçük karanlık dikilitaş
     const obeliskMat = new THREE.MeshStandardMaterial({
-      color: 0x1a1c20,
+      color: 0x353b42,
       roughness: 0.85,
       flatShading: true,
     });
@@ -113,26 +115,35 @@ export function createWorldEntities(scene, labelsContainer, { onSelectSettlement
     cursedZoneObjects.push({ data: zone, group, ring, labelEl });
   }
 
+  function syncOwnerBanners(state) {
+    for (const item of settlementObjects) {
+      const ownerId = getSettlementOwner(state, item.data.id);
+      const faction = FACTIONS[ownerId];
+      const hex = faction?.color || item.data.bannerColor || '#c89d54';
+      item.bannerMat.color.set(hex);
+      item.labelEl.style.setProperty('--banner-color', hex);
+      item.labelEl.classList.toggle('is-player-owned', ownerId === 'player');
+      item.nameEl.textContent = ownerId === 'player' ? `👑 ${item.data.name}` : item.data.name;
+    }
+  }
+
   const projVec = new THREE.Vector3();
 
   function update(elapsed, camera, viewportW, viewportH) {
-    // Şehir meşalelerinde sıcak titreme efekti
     for (let i = 0; i < torchLights.length; i++) {
       const t = torchLights[i];
       t.light.intensity = 10.5 + Math.sin(elapsed * 6.5 + i * 2.1) * 2.2;
     }
 
-    // Lanetli bölge halkası yavaşça nefes alır
     for (let i = 0; i < cursedZoneObjects.length; i++) {
       const cz = cursedZoneObjects[i];
       cz.ring.rotation.z = elapsed * 0.08 * (i % 2 === 0 ? 1 : -1);
-      cz.ring.material.opacity = 0.18 + Math.sin(elapsed * 1.4 + i) * 0.07;
+      cz.ring.material.opacity = 0.2 + Math.sin(elapsed * 1.4 + i) * 0.07;
 
       projVec.set(cz.data.x, 3.5, cz.data.z);
       positionLabel(cz.labelEl, projVec, camera, viewportW, viewportH);
     }
 
-    // Yerleşim etiketlerini 3D ekran konumuna taşı
     for (const item of settlementObjects) {
       projVec.set(item.data.x, item.labelOffsetY, item.data.z);
       positionLabel(item.labelEl, projVec, camera, viewportW, viewportH);
@@ -158,6 +169,7 @@ export function createWorldEntities(scene, labelsContainer, { onSelectSettlement
 
   return {
     update,
+    syncOwnerBanners,
     findSettlementAt,
     getCursedZoneAt,
   };

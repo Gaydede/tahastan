@@ -2,7 +2,7 @@
  * TAHASTAN - Faz 3: Mobil 3D Savaş Arayüzü (HUD, Emirler, Joystick/Butonlar & Ganimet Ekranı)
  */
 
-import { TROOPS } from '../../data/troopsData.js?v=4';
+import { TROOPS } from '../../data/troopsData.js?v=5';
 import { XP_PER_UPGRADE } from '../core/state.js';
 
 export function createBattleUI() {
@@ -87,23 +87,35 @@ export function createBattleUI() {
     const isVictory = summary.type === 'victory';
     const isDefeat = summary.type === 'defeat';
 
-    elResEyebrow.textContent = isVictory
-      ? 'SAVAŞ SONU · ZAFER'
-      : isDefeat
-        ? 'SAVAŞ SONU · YENİLGİ'
-        : 'SAVAŞ SONU · GERİ ÇEKİLME';
+    if (summary.conqueredCity) {
+      elResEyebrow.textContent = '👑 KUŞATMA ZAFERİ · ŞEHİR FETHEDİLDİ!';
+      elResTitle.textContent = `${summary.targetCityName} Artık Senin!`;
+      elResText.textContent = `Surları aştın ve ${summary.targetCityName} sancağını Tahastan Krallığı adına diktin! Artık her sabah vergi toplayacak, %0 gümrük ve ücretsiz dinlenme kazanacaksın.`;
+    } else if (summary.battleMode === 'tournament') {
+      elResEyebrow.textContent = isVictory ? '🏆 ARENA ŞAMPİYONU!' : 'ARENA TURNUVASI SONU';
+      elResTitle.textContent = isVictory ? `${summary.targetCityName} Turnuvasını Kazandın!` : 'Turnuvadan Elendin';
+      elResText.textContent = isVictory
+        ? 'Seyirciler adını haykırıyor! Turnuva ödülü, yüksek moral ve şehir itibarı kazandın.'
+        : 'Arenada devrildin ama merak etme — askerlerin ve Kaptan canın zarar görmedi.';
+    } else {
+      elResEyebrow.textContent = isVictory
+        ? 'SAVAŞ SONU · ZAFER'
+        : isDefeat
+          ? 'SAVAŞ SONU · YENİLGİ'
+          : 'SAVAŞ SONU · GERİ ÇEKİLME';
 
-    elResTitle.textContent = isVictory
-      ? `${summary.enemyName} Bozguna Uğradı!`
-      : isDefeat
-        ? 'Kaptan Ağır Yaralandı'
-        : 'Savaş Alanından Çekildin';
+      elResTitle.textContent = isVictory
+        ? `${summary.enemyName} Bozguna Uğradı!`
+        : isDefeat
+          ? 'Kaptan Ağır Yaralandı'
+          : 'Savaş Alanından Çekildin';
 
-    elResText.textContent = isVictory
-      ? 'Düşman hattı kırıldı! Savaş meydanındaki ganimetler toplandı ve hayatta kalan askerlerin tecrübe kazandı.'
-      : isDefeat
-        ? 'Birliğin seni savaş alanından zorlukla çıkardı. Bir şehir hanında dinlenip gücünü topla.'
-        : 'Birliğini toplayarak çarpışmadan sıyrıldın. Moral biraz düştü ama sancağın hâlâ ayakta.';
+      elResText.textContent = isVictory
+        ? 'Düşman hattı kırıldı! Savaş meydanındaki ganimetler toplandı ve hayatta kalan askerlerin tecrübe kazandı.'
+        : isDefeat
+          ? 'Birliğin seni savaş alanından zorlukla çıkardı. Haydutlar kargonun bir kısmını yağmaladı!'
+          : 'Birliğini toplayarak çarpışmadan sıyrıldın. Moral biraz düştü ama sancağın hâlâ ayakta.';
+    }
 
     elResStats.innerHTML = `
       <div class="meta-box">
@@ -112,15 +124,18 @@ export function createBattleUI() {
       </div>
       <div class="meta-box">
         <div class="meta-label">Birlik Durumu</div>
-        <strong>${summary.alliesSurvived} Sağ · ${summary.alliesLost} Kayıp</strong>
+        <strong>${summary.battleMode === 'tournament' ? 'Turnuva (Kayıp Yok)' : `${summary.alliesSurvived} Sağ · ${summary.alliesLost} Kayıp`}</strong>
       </div>
     `;
 
     const badges = [];
+    if (summary.conqueredCity) badges.push(`👑 ${summary.targetCityName} (+85◆/gün)`);
     if (summary.goldGain > 0) badges.push(`+${summary.goldGain} Altın`);
     if (summary.foodGain > 0) badges.push(`+${summary.foodGain} Erzak`);
     if (summary.lootName) badges.push(`+1 ${summary.lootName}`);
     if (summary.xpGain > 0) badges.push(`+${summary.xpGain} Birlik TP`);
+    if (summary.savedByMedic > 0) badges.push(`🩹 Meryem ${summary.savedByMedic} askeri kurtardı`);
+    if (summary.cargoStolen > 0) badges.push(`📦 -${summary.cargoStolen} Kargo Yağmalandı`);
     if (summary.moraleDelta !== 0) {
       badges.push(`${summary.moraleDelta > 0 ? '+' : ''}${summary.moraleDelta} Moral`);
     }

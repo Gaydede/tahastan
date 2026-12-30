@@ -4,9 +4,9 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
-import { ENEMY_TEMPLATES, ENEMY_SPAWNS } from '../../data/enemiesData.js?v=4';
-import { getPartyCombatPower } from '../core/state.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=5';
+import { ENEMY_TEMPLATES, ENEMY_SPAWNS } from '../../data/enemiesData.js?v=5';
+import { getPartyCombatPower, getCargoValue } from '../core/state.js';
 
 export function createRoamingEnemies(scene, labelsContainer, { onSelectEnemy, onCollideEnemy }) {
   const halfW = WORLD_CONFIG.width * 0.46;
@@ -41,10 +41,13 @@ export function createRoamingEnemies(scene, labelsContainer, { onSelectEnemy, on
 
   function update(dt, elapsed, hoursDelta, state, camera, viewportW, viewportH) {
     const playerPower = getPartyCombatPower(state);
+    const cargoValue = getCargoValue(state);
+    // Zengin kervan mıknatısı: değerli kargo taşırken haydutlar çok daha uzaktan ve cesurca saldırır!
+    const caravanAggroMult = cargoValue >= 320 ? 1.55 : cargoValue >= 150 ? 1.32 : 1.0;
+    const caravanBravery = cargoValue >= 150 ? 0.58 : 0.78;
     const timeFlowing = state.time.isFlowing && !state.modalOpen;
 
     for (const band of bands) {
-      // Yenilgi sonrası yeniden doğma beklemesi
       if (!band.alive) {
         if (hoursDelta > 0) {
           band.respawnHours -= hoursDelta;
@@ -56,7 +59,6 @@ export function createRoamingEnemies(scene, labelsContainer, { onSelectEnemy, on
         continue;
       }
 
-      // Kısa dokunulmazlık (geri çekilme sonrası anında yeniden çarpışmasın)
       if (band.engageCooldown > 0 && hoursDelta > 0) {
         band.engageCooldown = Math.max(0, band.engageCooldown - hoursDelta);
       }
@@ -67,25 +69,22 @@ export function createRoamingEnemies(scene, labelsContainer, { onSelectEnemy, on
         const distToPlayer = Math.hypot(dxToPlayer, dzToPlayer);
         const bandPower = band.count * band.template.powerPerUnit;
 
-        // Çarpışma kontrolü
         if (distToPlayer <= 4.3 && band.engageCooldown <= 0) {
           onCollideEnemy?.(band);
           return;
         }
 
-        // Yapay zekâ yönü: Yakında ve yeterince güçlüyse kovala, zayıfsa kaç, değilse devriye gez
         let moveX = 0;
         let moveZ = 0;
         const speedMult = state.time.isWaitingHold ? 1.8 : state.time.isWaitingToggle ? 1.25 : 1.0;
+        const effectiveAggro = band.template.aggroRadius * caravanAggroMult;
 
-        if (distToPlayer < band.template.aggroRadius && band.engageCooldown <= 0) {
-          if (bandPower >= playerPower * 0.78) {
-            // Oyuncuyu kovala
+        if (distToPlayer < effectiveAggro && band.engageCooldown <= 0) {
+          if (bandPower >= playerPower * caravanBravery) {
             band.aiState = 'chase';
             moveX = dxToPlayer / Math.max(0.01, distToPlayer);
             moveZ = dzToPlayer / Math.max(0.01, distToPlayer);
           } else {
-            // Oyuncu çok güçlü: kaç!
             band.aiState = 'flee';
             moveX = -dxToPlayer / Math.max(0.01, distToPlayer);
             moveZ = -dzToPlayer / Math.max(0.01, distToPlayer);

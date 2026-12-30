@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=5';
 
 export function createCameraRig(camera, domElement, { onTap }) {
   const halfW = WORLD_CONFIG.width * 0.48;

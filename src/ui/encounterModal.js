@@ -3,13 +3,15 @@
  * Faz 3'te "Çarpışmaya Gir" butonu doğrudan 3D Savaş Arenası'nı açacaktır.
  */
 
-import { GOODS } from '../../data/goodsData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=5';
 import {
   getPartyCount,
   getPartyCombatPower,
+  getCargoValue,
   removeRandomTroop,
   grantPartyXp,
   addGoodToInventory,
+  stealCargoFraction,
 } from '../core/state.js';
 import { saveGameState } from '../core/storage.js';
 
@@ -41,11 +43,15 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
           ? '<span class="text-gold">Dengeli Çarpışma</span>'
           : '<span class="profit-neg">Tehlikeli Düşman</span>';
 
-    const bribeCost = Math.max(25, Math.round(band.count * 12));
+    const cargoVal = getCargoValue(state);
+    const bribeCost = Math.max(25, Math.round(band.count * 12 + cargoVal * 0.12));
 
     elEyebrow.textContent = `KARŞILAŞMA · ${band.template.name.toLocaleUpperCase('tr-TR')}`;
     elTitle.textContent = `${band.template.name} (${band.count} Savaşçı)`;
-    elDesc.textContent = band.template.description;
+    elDesc.textContent =
+      cargoVal >= 150
+        ? `${band.template.description} Yüklü kervanını fark ettiler — yenilirsen kargonu yağmalayacaklar!`
+        : band.template.description;
 
     elCompare.innerHTML = `
       <div class="meta-box">
@@ -73,8 +79,8 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
         <span>Askerlerini otomatik çarpıştırıp anında sonucu gör</span>
       </button>
       <button type="button" id="btn-clash-bribe" class="choice-card" ${state.gold >= bribeCost ? '' : 'disabled'}>
-        <strong>💰 Haraç Öde ve Geç (-${bribeCost} Altın)</strong>
-        <span>Savaşmadan güvenli geçiş sağla</span>
+        <strong>💰 Haraç Öde ve Geç (-${bribeCost} Altın${cargoVal > 0 ? ' + %20 Kargo' : ''})</strong>
+        <span>Savaşmadan geçiş ama kargodan pay alırlar</span>
       </button>
       <button type="button" id="btn-clash-flee" class="choice-card">
         <strong>🏃 Geri Çekil (-6 Moral)</strong>
@@ -92,10 +98,13 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
     document.getElementById('btn-clash-fight')?.addEventListener('click', () => resolveBattle(band, playerPower, enemyPower));
     document.getElementById('btn-clash-bribe')?.addEventListener('click', () => {
       state.gold = Math.max(0, state.gold - bribeCost);
+      const stolen = cargoVal > 0 ? stealCargoFraction(state, 0.2) : 0;
       onDisengage?.(band);
+      const badges = [`-${bribeCost} Altın`];
+      if (stolen > 0) badges.push(`📦 -${stolen} Kargo`);
       showResult(
-        'Haraç ödendi. Yağmacılar gülerek yolu açtı ve birliğin zarar görmeden geçti.',
-        [`-${bribeCost} Altın`]
+        'Haraç ödendi. Yağmacılar gülerek yolu açtı; kargodan paylarını alıp uzaklaştılar.',
+        badges
       );
     });
     document.getElementById('btn-clash-flee')?.addEventListener('click', () => {
@@ -111,7 +120,6 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
   }
 
   function resolveBattle(band, playerPower, enemyPower) {
-    // Hafif rastgelelik içeren taktik sonuç hesabı
     const rollPlayer = playerPower * (0.85 + Math.random() * 0.32);
     const rollEnemy = enemyPower * (0.85 + Math.random() * 0.32);
     const won = rollPlayer >= rollEnemy;
@@ -119,7 +127,6 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
 
     if (won) {
       const margin = Math.max(0.05, Math.min(1, (rollPlayer - rollEnemy) / Math.max(1, rollPlayer)));
-      // Yakın geçen savaşta 0-1 asker kaybı veya Kaptan hasarı olabilir
       const hpLoss = Math.round((1 - margin) * 24 + Math.random() * 6);
       state.captainHp = Math.max(15, state.captainHp - hpLoss);
 
@@ -152,9 +159,9 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
         badges
       );
     } else {
-      // Yenilgi: çekilme, yaralanma ve küçük kayıp
       const hpLoss = 26 + randInt(0, 14);
       const goldLost = Math.min(state.gold, randInt(15, 45));
+      const stolenCargo = stealCargoFraction(state, 0.35);
       state.captainHp = Math.max(10, state.captainHp - hpLoss);
       state.gold -= goldLost;
       state.morale = Math.max(5, state.morale - 14);
@@ -164,10 +171,11 @@ export function createEncounterModal(state, { onEnterArena3D, onVictory, onDisen
 
       const badges = [`-${hpLoss} Kaptan Canı`, '-14 Moral'];
       if (goldLost > 0) badges.push(`-${goldLost} Altın`);
+      if (stolenCargo > 0) badges.push(`📦 -${stolenCargo} Kargo Yağmalandı`);
       if (lostTroop) badges.push(`☠ 1 ${lostTroop} düştü`);
 
       showResult(
-        `Ağır çarpışma! ${t.name} hattını yardı ve birliğin geri çekilmek zorunda kaldı. Bir şehir hanında dinlenip yeni asker toplamalısın.`,
+        `Ağır çarpışma! ${t.name} hattını yardı ve kargonun bir kısmını yağmaladı!`,
         badges
       );
     }

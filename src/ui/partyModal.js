@@ -1,19 +1,24 @@
 /**
- * TAHASTAN - Birlik, Terfi (XP), Kargo/Envanter ve Mini Görev Rehberi Paneli
+ * TAHASTAN - Faz 5: Birlik, Yoldaşlar, Terfi (TP), Kargo Riski ve Hedef Rehberi
  */
 
-import { TROOPS } from '../../data/troopsData.js?v=4';
-import { GOODS } from '../../data/goodsData.js?v=4';
+import { TROOPS } from '../../data/troopsData.js?v=5';
+import { GOODS } from '../../data/goodsData.js?v=5';
+import { COMPANIONS } from '../../data/companionsData.js?v=5';
 import {
   XP_PER_UPGRADE,
   getPartyCount,
   getDailyUpkeep,
   getPartyCombatPower,
   getCargoCount,
+  getMaxCargo,
+  getCargoValue,
+  getPlayerMoveSpeed,
   upgradeTroop,
   removeGoodFromInventory,
 } from '../core/state.js';
 import { saveGameState } from '../core/storage.js';
+import { sound } from '../core/audio.js';
 
 export function createPartyModal(state, { showToast, onStateChange }) {
   const modal = document.getElementById('party-modal');
@@ -23,7 +28,7 @@ export function createPartyModal(state, { showToast, onStateChange }) {
   const contentEl = document.getElementById('party-tab-content');
   const summaryEl = document.getElementById('party-quick-meta');
 
-  let activeTab = 'troops'; // 'troops' | 'cargo' | 'guide'
+  let activeTab = 'troops';
 
   function open(tab = 'troops') {
     activeTab = tab;
@@ -58,12 +63,13 @@ export function createPartyModal(state, { showToast, onStateChange }) {
     const partyCount = getPartyCount(state);
     const upkeep = getDailyUpkeep(state);
     const power = Math.round(getPartyCombatPower(state));
+    const speed = getPlayerMoveSpeed(state).toFixed(1);
 
     summaryEl.innerHTML = `
       <span>❤ Kaptan: ${Math.round(state.captainHp)}/${state.maxCaptainHp}</span>
       <span>⚔ Güç: ${power}</span>
       <span>💰 Maaş: ${upkeep}/gün</span>
-      <span>🎒 Yük: ${getCargoCount(state)}/${state.maxCargo}</span>
+      <span>🏃 Hız: ${speed}</span>
     `;
 
     tabsBar.querySelectorAll('[data-tab]').forEach((btn) => {
@@ -76,11 +82,20 @@ export function createPartyModal(state, { showToast, onStateChange }) {
   }
 
   function renderTroopsTab(partyCount) {
-    if (state.troops.length === 0) {
-      contentEl.innerHTML =
-        '<div class="empty-note">Şu an yalnızca Kaptan tek başına! Köylerden veya şehir hanlarından asker topla.</div>';
-      return;
-    }
+    const compRows = (state.companions || [])
+      .map((cId) => {
+        const c = COMPANIONS.find((x) => x.id === cId);
+        if (!c) return '';
+        return `
+          <div class="list-row list-row--hero">
+            <div class="list-row__info">
+              <div class="list-row__title">⭐ ${c.name} <span class="tier-pill">${c.role}</span></div>
+              <div class="list-row__sub">${c.bonusText}</div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
 
     const rows = state.troops
       .map((entry) => {
@@ -123,14 +138,18 @@ export function createPartyModal(state, { showToast, onStateChange }) {
       .join('');
 
     contentEl.innerHTML = `
-      <p class="tab-intro">Toplam ${partyCount}/${state.maxPartySize} asker. Haydut avlayarak TP kazanıp askerlerini terfi ettirebilirsin.</p>
-      <div class="list-stack">${rows}</div>
+      <p class="tab-intro">Toplam ${partyCount}/${state.maxPartySize} kişi (Yoldaşlar savaşta ölmez, sadece bayılır).</p>
+      <div class="list-stack">
+        ${compRows}
+        ${rows || '<div class="empty-note">Şu an yalnızca Kaptan var! Köylerden ve şehir hanlarından asker topla.</div>'}
+      </div>
     `;
 
     contentEl.querySelectorAll('[data-upgrade-from]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const res = upgradeTroop(state, btn.dataset.upgradeFrom, btn.dataset.upgradeTo);
         if (res.ok) {
+          sound.playCoin();
           saveGameState(state);
           onStateChange?.();
           showToast(`⬆ 1 asker ${res.name} rütbesine terfi etti (-${res.cost} Altın)!`);
@@ -144,9 +163,14 @@ export function createPartyModal(state, { showToast, onStateChange }) {
 
   function renderCargoTab() {
     const entries = Object.entries(state.inventory).filter(([, item]) => item && item.qty > 0);
+    const cargoVal = getCargoValue(state);
+    const riskText =
+      cargoVal >= 150
+        ? `<div class="trade-risk-note">⚠ <strong>Değerli Kervan (${cargoVal}◆):</strong> Yürüyüş hızın düştü (${getPlayerMoveSpeed(state).toFixed(1)}), haydutlar seni uzaktan kovalar ve yolda gümrük/pusu olayları çıkabilir!</div>`
+        : `<div class="trade-info-note">🎒 Yük: <strong>${getCargoCount(state)}/${getMaxCargo(state)}</strong> · Kargo Değeri: <strong>${cargoVal}◆</strong></div>`;
+
     if (entries.length === 0) {
-      contentEl.innerHTML =
-        '<div class="empty-note">Çantan boş. Köylerden ucuz tahıl/kürk veya şehirlerden demir/tuz alıp talep eden şehirlerde kârla satabilirsin.</div>';
+      contentEl.innerHTML = `${riskText}<div class="empty-note">Çantan boş. Şehirlerdeki Kıtlık söylentilerini takip edip yüksek kâr kovalayabilirsin!</div>`;
       return;
     }
 
@@ -174,7 +198,7 @@ export function createPartyModal(state, { showToast, onStateChange }) {
       })
       .join('');
 
-    contentEl.innerHTML = `<div class="list-stack">${rows}</div>`;
+    contentEl.innerHTML = `${riskText}<div class="list-stack">${rows}</div>`;
 
     contentEl.querySelectorAll('[data-eat]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -197,23 +221,28 @@ export function createPartyModal(state, { showToast, onStateChange }) {
     const goals = [
       {
         done: state.stats.tradesDone > 0,
-        title: 'İlk Ticaretini Yap',
-        desc: 'Yitik Köy’den ucuz Tahıl alıp Karakale veya Kızılhisar’da yüksek fiyata sat.',
+        title: 'Riskli Kervan Ticareti Yap',
+        desc: 'Kıtlık söylentisini takip et ama gümrük, fiyat çöküşü ve haydut pusularına dikkat et.',
       },
       {
-        done: partyCount >= 10,
-        title: 'Birliğini 10 Askere Çıkar',
-        desc: 'Köylerden ucuz acemi veya şehir hanlarından kıdemli paralı asker topla.',
+        done: (state.companions?.length || 0) > 0,
+        title: 'Bir Han Yoldaşı Kirala',
+        desc: 'Karakale (Boran), Sisliman (Leyla), Güneşlikent (Meryem) veya Kızılhisar (Tarkan) hanına uğra.',
       },
       {
-        done: state.stats.battlesWon > 0,
-        title: 'İlk Haydut Çetesini Yen',
-        desc: 'Haritada gezen Yol Haydutları’nın üzerine dokunup çarpış ve ganimet + TP kazan.',
+        done: (state.stats.tournamentsWon || 0) > 0,
+        title: '3D Arena Turnuvası Kazan',
+        desc: 'Herhangi bir şehrin Han sekmesinden 30 Altınla 2v3 turnuvaya girip 160 Altın kap.',
       },
       {
-        done: state.stats.eventsResolved > 0,
-        title: 'Lanetli Bölgeyi Keşfet',
-        desc: 'Ağlayan Bataklık veya Kül Yarığı’na girip karanlık seçim kartlarından birini çöz.',
+        done: (state.stats.citiesConquered || 0) > 0,
+        title: 'Bir Şehir Fethet & Krallığını Kur',
+        desc: 'Güçlü bir orduyla (10+ asker) bir şehri kuşat, surları aş ve günlük vergi toplamaya başla!',
+      },
+      {
+        done: partyCount >= 14,
+        title: '14 Kişilik Savaş Birliği Kur',
+        desc: 'Haydut avla, askerlerini kıdemli şövalye ve muhafızlara terfi ettir.',
       },
     ];
 
@@ -231,13 +260,7 @@ export function createPartyModal(state, { showToast, onStateChange }) {
       )
       .join('');
 
-    contentEl.innerHTML = `
-      <p class="tab-intro">Tahastan Faz 2’de hemen deneyebileceğin hedefler ve ticaret rotaları:</p>
-      <div class="goal-list">${list}</div>
-      <div class="settlement-footer-note">
-        İpucu: <strong>Karakale (Demir) → Sisliman (Tuz/Baharat) → Kızılhisar (Kürk/At)</strong> üçgeni yüksek kâr getirir.
-      </div>
-    `;
+    contentEl.innerHTML = `<div class="goal-list">${list}</div>`;
   }
 
   return {

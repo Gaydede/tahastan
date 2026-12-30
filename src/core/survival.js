@@ -1,23 +1,25 @@
 /**
- * TAHASTAN - Hayatta Kalma, Erzak Tüketimi, Günlük Maaş, Moral/Firar ve Karanlık Olaylar
+ * TAHASTAN - Faz 5: Hayatta Kalma, Vergi Geliri, Kervan Riski Olayları & Şifacı Bonusu
  */
 
-import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
-import { GOODS } from '../../data/goodsData.js?v=4';
-import { DARK_EVENTS } from '../../data/eventsData.js?v=4';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=5';
+import { GOODS } from '../../data/goodsData.js?v=5';
+import { DARK_EVENTS } from '../../data/eventsData.js?v=5';
 import {
   getPartyCount,
   getDailyUpkeep,
+  getCargoValue,
+  hasCompanion,
   removeRandomTroop,
   removeGoodFromInventory,
   addTroops,
   addGoodToInventory,
   grantPartyXp,
+  stealCargoFraction,
 } from './state.js';
+import { getDailyTaxIncome } from './diplomacy.js';
+import { rollDailyMarketShock } from './economy.js';
 
-/**
- * Geçen oyun saati (hoursDelta) boyunca erzak, maaş, moral, firar ve olayları işler.
- */
 export function updateSurvival(state, hoursDelta, { onNotify, onTriggerEvent }) {
   if (hoursDelta <= 0) return;
 
@@ -34,7 +36,6 @@ export function updateSurvival(state, hoursDelta, { onNotify, onTriggerEvent }) 
   const foodConsumed = (partySize * foodPerSoldierPerDay * hoursDelta) / 24;
   state.food = Math.max(0, state.food - foodConsumed);
 
-  // Eğer erzak sıfırlandıysa kargodaki yenilebilir mallardan otomatik 1 çuval tüket
   if (state.food <= 0.05) {
     const eaten = autoConsumeCargoFood(state);
     if (eaten) {
@@ -42,15 +43,14 @@ export function updateSurvival(state, hoursDelta, { onNotify, onTriggerEvent }) 
     }
   }
 
-  // 2. Açlık veya Bol Erzak Moral Etkisi
+  // 2. Açlık veya Tokluk Moral Etkisi
   if (state.food <= 0.01) {
     state.morale = Math.max(0, state.morale - starvationMoraleLossPerHour * hoursDelta);
   } else if (!state.player.inCursedZone && state.morale < 65) {
-    // Normal yolda tok birlik zamanla hafif toparlanır
     state.morale = Math.min(65, state.morale + 0.18 * hoursDelta);
   }
 
-  // 3. Lanetli Bölge Moral Düşüşü
+  // 3. Tehlike Bölgesi Moral Düşüşü
   if (state.player.inCursedZone) {
     const intensity = state.player.inCursedZone.curseIntensity || 1.0;
     state.morale = Math.max(0, state.morale - cursedMoraleLossPerHour * intensity * hoursDelta);
@@ -59,24 +59,41 @@ export function updateSurvival(state, hoursDelta, { onNotify, onTriggerEvent }) 
     state.survival.cursedHourAccumulator = Math.max(0, state.survival.cursedHourAccumulator - hoursDelta * 0.5);
   }
 
-  // 4. Günlük Asker Maaşı (Yeni güne geçilince)
+  // 4. Günlük Gelir (Şehir Vergisi/Maaş), Asker Ücreti & Piyasa Söylentisi
   if (state.day > state.survival.lastWageDay) {
     state.survival.lastWageDay = state.day;
+
+    const taxIncome = getDailyTaxIncome(state);
     const upkeep = getDailyUpkeep(state);
+    const net = taxIncome - upkeep;
+
+    if (taxIncome > 0) {
+      state.gold += taxIncome;
+    }
+
     if (upkeep > 0) {
       if (state.gold >= upkeep) {
         state.gold -= upkeep;
-        onNotify?.(`💰 Gün ${state.day}: Birlik maaşı ödendi (-${upkeep} Altın).`);
+        if (taxIncome > 0) {
+          onNotify?.(`👑 Gün ${state.day}: +${taxIncome} Vergi, -${upkeep} Maaş (Net ${net >= 0 ? '+' : ''}${net} Altın).`);
+        } else {
+          onNotify?.(`💰 Gün ${state.day}: Birlik maaşı ödendi (-${upkeep} Altın).`);
+        }
       } else {
         state.gold = 0;
         state.morale = Math.max(0, state.morale - 14);
-        onNotify?.(`⚠ Maaş ödenemedi! Askerlerin morali sert düştü.`);
+        onNotify?.('⚠ Maaş ödenemedi! Askerlerin morali sert düştü.');
       }
+    } else if (taxIncome > 0) {
+      onNotify?.(`👑 Gün ${state.day}: Krallık vergisi toplandı (+${taxIncome} Altın).`);
     }
+
+    // Yeni günün piyasa şoku (Kıtlık / Bolluk)
+    state.marketShock = rollDailyMarketShock(state.day);
   }
 
-  // 5. Düşük Moralde Firar (Moral < 25)
-  if (state.morale < 25 && getPartyCount(state) > 1) {
+  // 5. Düşük Moralde Firar
+  if (state.morale < 25 && state.troops.length > 0) {
     state.survival.desertionProgress += hoursDelta * (state.food <= 0.01 ? 0.35 : 0.18);
     if (state.survival.desertionProgress >= 1.0) {
       state.survival.desertionProgress = 0;
@@ -89,19 +106,33 @@ export function updateSurvival(state, hoursDelta, { onNotify, onTriggerEvent }) 
     state.survival.desertionProgress = 0;
   }
 
-  // 6. Kaptan çok yavaş iyileşir (tok ve lanetsiz bölgedeyse)
+  // 6. Kaptan İyileşmesi (Şifacı Meryem varsa 2.5 kat hızlı!)
   if (state.food > 0 && !state.player.inCursedZone && state.captainHp < state.maxCaptainHp) {
-    state.captainHp = Math.min(state.maxCaptainHp, state.captainHp + 0.65 * hoursDelta);
+    const healRate = hasCompanion(state, 'meryem') ? 1.85 : 0.65;
+    state.captainHp = Math.min(state.maxCaptainHp, state.captainHp + healRate * hoursDelta);
   }
 
-  // 7. Karanlık Fantezi Olay Kartı Tetikleyici (Sadece yürürken ve modal kapalıyken)
+  // 7. Olay Kartı Tetikleyici (Tehlike bölgesi + Yüklü Kervan Riski + Yol)
   state.survival.eventCooldown = Math.max(0, state.survival.eventCooldown - hoursDelta);
   if (state.player.isMoving && !state.modalOpen && state.survival.eventCooldown <= 0) {
     const inCursed = state.player.inCursedZone;
-    // Lanetli bölgede çok daha yüksek tetiklenme şansı
-    const chancePerHour = inCursed ? 0.32 : 0.032;
+    const cargoVal = getCargoValue(state);
+    const isRichCaravan = cargoVal >= 160;
+
+    let zoneTag = 'road';
+    let chancePerHour = 0.028;
+
+    if (inCursed) {
+      zoneTag = inCursed.id;
+      chancePerHour = 0.28;
+    } else if (isRichCaravan) {
+      // Değerli kargo taşırken gümrük, tekerlek kırılması veya kaçakçı olayları tetiklenir!
+      zoneTag = 'caravan';
+      chancePerHour = 0.16;
+    }
+
     if (Math.random() < chancePerHour * hoursDelta) {
-      const event = pickEventForLocation(inCursed?.id || 'road');
+      const event = pickEventForLocation(zoneTag);
       if (event) {
         state.survival.eventCooldown = eventCooldownHours;
         onTriggerEvent?.(event);
@@ -128,9 +159,6 @@ function pickEventForLocation(zoneId) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-/**
- * Bir olay seçim sonucunu oyun durumuna uygular ve özet etiketlerini döndürür.
- */
 export function applyEventOutcome(state, outcome) {
   const fx = outcome.effects || {};
   const badges = [];
@@ -163,6 +191,10 @@ export function applyEventOutcome(state, outcome) {
   if (fx.recruit) {
     const added = addTroops(state, fx.recruit.id, fx.recruit.qty);
     if (added > 0) badges.push(`+${added} Yeni Asker`);
+  }
+  if (fx.loseCargoPct) {
+    const lost = stealCargoFraction(state, fx.loseCargoPct);
+    if (lost > 0) badges.push(`📦 -${lost} Kargo Kaybı`);
   }
 
   state.stats.eventsResolved += 1;

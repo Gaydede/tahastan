@@ -1,6 +1,5 @@
 /**
- * TAHASTAN - Otomatik Kayıt Sistemi (localStorage v2)
- * Birlik, envanter, şehir pazarları, altın, erzak, moral ve konum bilgisini güvenle saklar.
+ * TAHASTAN - Otomatik Kayıt Sistemi (localStorage v2/v3 uyumlu)
  */
 
 const SAVE_KEY = 'tahastan_save_v2';
@@ -25,8 +24,11 @@ export function saveGameState(state) {
       day: state.day,
       hour: Number(state.hour.toFixed(3)),
       troops: state.troops,
+      companions: state.companions || [],
       inventory: state.inventory,
       settlementsRuntime: state.settlementsRuntime,
+      diplomacy: state.diplomacy,
+      marketShock: state.marketShock,
       stats: state.stats,
       survival: {
         lastWageDay: state.survival.lastWageDay,
@@ -48,7 +50,6 @@ export function loadGameState() {
       if (parsed && parsed.version === 2 && parsed.player) return parsed;
     }
 
-    // Faz 1 kaydı varsa temel konum/kaynakları koruyarak yükselt
     const legacyRaw = window.localStorage.getItem(LEGACY_V1_KEY);
     if (legacyRaw) {
       const legacy = JSON.parse(legacyRaw);

@@ -44,6 +44,30 @@ const BIOME_PRESETS = {
     groundB: '#3f5247',
     propType: 'cursed',
   },
+  siege: {
+    label: 'Kale Kuşatması',
+    fogColor: 0xaab9c7,
+    fogDensity: 0.0052,
+    skyColor: 0x7ba7ce,
+    ambientSky: 0xdceeff,
+    ambientGround: 0x5f5c55,
+    sunColor: 0xfff0cf,
+    groundA: '#6c6a64',
+    groundB: '#5c5a54',
+    propType: 'siege',
+  },
+  tournament: {
+    label: 'Arena Turnuvası',
+    fogColor: 0xc2d5e3,
+    fogDensity: 0.0042,
+    skyColor: 0x82b6df,
+    ambientSky: 0xeaf6ff,
+    ambientGround: 0x917c52,
+    sunColor: 0xfff6db,
+    groundA: '#c4a970',
+    groundB: '#b59960',
+    propType: 'tournament',
+  },
 };
 
 export function getBiomeLabel(biomeId) {
@@ -221,6 +245,65 @@ function buildBiomeProps(scene, propType, obstacles) {
     obstacles.push({ x: bx, z: bz, r: 1.0 });
   }
 
+  if (propType === 'siege') {
+    // 3D Kale Kuşatması: Taş sur duvarı + yarılmış kapı geçidi + 2 burç kulesi!
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x85827a, roughness: 0.88, flatShading: true });
+    const battlementMat = new THREE.MeshStandardMaterial({ color: 0x6b6861, roughness: 0.9, flatShading: true });
+
+    // Sol ve sağ sur duvarları (ortada 9 birimlik gedik/kapı açıklığı)
+    for (const side of [-1, 1]) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(24, 5.5, 2.4), wallMat);
+      wall.position.set(side * 16.5, 2.75, -5);
+      scene.add(wall);
+
+      // Siper dişleri
+      for (let bx = -10; bx <= 10; bx += 4) {
+        const crenel = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 2.6), battlementMat);
+        crenel.position.set(side * 16.5 + bx, 6.0, -5);
+        scene.add(crenel);
+      }
+
+      // Kapı yanı köşe burcu
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(4.2, 8.2, 4.2), wallMat);
+      tower.position.set(side * 6.4, 4.1, -5);
+      scene.add(tower);
+
+      obstacles.push({ x: side * 6.4, z: -5, r: 2.3 });
+      obstacles.push({ x: side * 13, z: -5, r: 2.4 });
+      obstacles.push({ x: side * 20, z: -5, r: 2.4 });
+    }
+
+    // Yıkılmış kapı üst kemeri
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(10.5, 1.6, 2.8), battlementMat);
+    lintel.position.set(0, 6.2, -5);
+    scene.add(lintel);
+
+    return lights;
+  }
+
+  if (propType === 'tournament') {
+    // 3D Arena Turnuvası: 6 köşeli renkli sancak sütunları (açık gladyatör alanı)
+    const bannerColors = [0xc9972e, 0x9e2e2e, 0x2d6a8f, 0x3e7a78, 0xc4782b, 0x2c7d63];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const px = Math.cos(a) * 20;
+      const pz = Math.sin(a) * 20;
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.3, 5.2, 1.3), rockMat);
+      pillar.position.set(px, 2.6, pz);
+      scene.add(pillar);
+
+      const banner = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 2.8, 1.4),
+        new THREE.MeshStandardMaterial({ color: bannerColors[i], roughness: 0.7 })
+      );
+      banner.position.set(px, 3.8, pz);
+      banner.rotation.y = -a;
+      scene.add(banner);
+      obstacles.push({ x: px, z: pz, r: 1.0 });
+    }
+    return lights;
+  }
+
   // Arenanın yan bölgelerinde bloksu ağaçlar / kayalar / dikilitaşlar
   const spots = [
     [-22, -6], [-24, 9], [23, -8], [21, 11],
@@ -231,7 +314,6 @@ function buildBiomeProps(scene, propType, obstacles) {
   for (let i = 0; i < spots.length; i++) {
     const [x, z] = spots[i];
     if (propType === 'forest') {
-      // Bloksu Minecraft tarzı çam ağacı
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3.6, 0.9), trunkMat);
       trunk.position.set(x, 1.8, z);
       scene.add(trunk);
@@ -246,7 +328,6 @@ function buildBiomeProps(scene, propType, obstacles) {
 
       obstacles.push({ x, z, r: 0.95 });
     } else if (propType === 'cursed') {
-      // Karanlık dikilitaş
       const h = 4.5 + (i % 3) * 1.4;
       const mono = new THREE.Mesh(new THREE.BoxGeometry(1.5, h, 1.5), obeliskMat);
       mono.position.set(x, h / 2, z);
@@ -260,7 +341,6 @@ function buildBiomeProps(scene, propType, obstacles) {
 
       obstacles.push({ x, z, r: 1.15 });
     } else {
-      // Bozkır kayalık blokları
       const w = 2.0 + (i % 2) * 0.9;
       const h = 1.6 + (i % 3) * 0.75;
       const rock = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.85), rockMat);

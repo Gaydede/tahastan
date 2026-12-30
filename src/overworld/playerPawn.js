@@ -3,7 +3,8 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=5';
+import { getPlayerMoveSpeed } from '../core/state.js';
 
 export function createPlayerPawn(scene, state) {
   const halfW = WORLD_CONFIG.width * 0.48;
@@ -254,7 +255,7 @@ export function createPlayerPawn(scene, state) {
       return;
     }
 
-    const step = Math.min(dist, WORLD_CONFIG.gameplay.playerMoveSpeed * dt);
+    const step = Math.min(dist, getPlayerMoveSpeed(state) * dt);
     state.player.x += (dx / dist) * step;
     state.player.z += (dz / dist) * step;
     pawnGroup.position.set(state.player.x, 0, state.player.z);

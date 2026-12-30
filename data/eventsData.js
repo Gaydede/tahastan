@@ -188,4 +188,124 @@ export const DARK_EVENTS = [
       },
     ],
   },
+  {
+    id: 'gumruk_devriyesi',
+    zoneIds: ['caravan'],
+    title: 'Kraliyet Gümrük Kontrolü',
+    eyebrow: 'TİCARET RİSKİ · KONTROL',
+    description:
+      'Yüklü kervanının önü zırhlı vergi muhafızları tarafından kesildi. Komutan, yük arabalarının mühürlü geçiş harcı ödemesini istiyor.',
+    choices: [
+      {
+        label: '💰 Geçiş harcını öde (-45 Altın)',
+        hint: 'Güvenli geçiş; kargon zarar görmez.',
+        requires: { gold: 45 },
+        outcomes: [
+          {
+            weight: 1,
+            text: 'Sikkeleri uzattın; muhafızlar mührü basıp yolu açtı. Kârından biraz gitti ama malların güvende.',
+            effects: { gold: -45, morale: 2 },
+          },
+        ],
+      },
+      {
+        label: '🎭 Sahte tüccar belgesiyle blöf yap (Riskli)',
+        hint: 'Başarılı olursa bedava geçiş; yakalanırsan ağır ceza & kargo kaybı!',
+        outcomes: [
+          {
+            weight: 0.5,
+            text: 'Soğukkanlı duruşun işe yaradı! Komutan selam verip geçiş izni verdi.',
+            effects: { morale: 6, xpAll: 10 },
+          },
+          {
+            weight: 0.5,
+            text: 'Blöfün ortaya çıktı! Muhafızlar rüşvet olarak yükünden bir kısmına ve kesenden altına el koydu.',
+            effects: { gold: -75, loseCargoPct: 0.25, morale: -8 },
+          },
+        ],
+      },
+      {
+        label: '📦 Yükten bir sandık bırakıp hızla ayrıl',
+        hint: 'Altın ödemezsin ama kargodan mal eksilir.',
+        outcomes: [
+          {
+            weight: 1,
+            text: 'En üstteki mallardan birkaçını vergi niyetine bıraktın ve kervanı hızla sürdün.',
+            effects: { loseCargoPct: 0.2, morale: -3 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'kirilan_tekerlek',
+    zoneIds: ['caravan'],
+    title: 'Ağır Yükte Kırılan Tekerlek',
+    eyebrow: 'TİCARET RİSKİ · ARIZA',
+    description:
+      'Kervanının ağırlığı yüzünden yük arabasının dingili çamurlu yolda kırıldı. Yakınlardaki tepelerde gözlemci haydut silüetleri seçiliyor!',
+    choices: [
+      {
+        label: '🛠 Hızlı tamirat ve nöbet tut (-5 Erzak)',
+        hint: 'Kargoyu tamamen kurtarır ama erzak ve zaman harcar.',
+        requires: { food: 5 },
+        outcomes: [
+          {
+            weight: 1,
+            text: 'Askerlerin kalkan duvarı kurarken arabayı onardınız. Tek bir çuval bile kaybetmeden yola devam ettiniz!',
+            effects: { food: -5, xpAll: 12, morale: 4 },
+          },
+        ],
+      },
+      {
+        label: '🏃 Fazla yükü atıp hemen uzaklaş',
+        hint: 'Kargonun %30’u geride kalır ama tehlikeden sıyrılırsın.',
+        outcomes: [
+          {
+            weight: 1,
+            text: 'Ağır sandıkları yol kenarına bırakıp hızla uzaklaştınız. Haydutlar arkadan yetişemedi.',
+            effects: { loseCargoPct: 0.3, morale: -5 },
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'kacakci_rotasi',
+    zoneIds: ['caravan'],
+    title: 'Kaçakçının Gizli Kestirmesi',
+    eyebrow: 'TİCARET RİSKİ · FIRSAT',
+    description:
+      'Pelerinli bir kılavuz, kervanını dağ geçidinden geçirip değerli kaçak mal satmayı teklif ediyor. Ancak geçit pusuya açık görünüyor.',
+    choices: [
+      {
+        label: '💎 60 Altına gizli ipek/baharat sandığı al (Riskli)',
+        hint: 'Büyük kâr fırsatı, ancak sahte mal veya pusu riski var!',
+        requires: { gold: 60 },
+        outcomes: [
+          {
+            weight: 0.62,
+            text: 'Sandık ağzına kadar saf Altın İpek dolu! İhtiyaç duyan bir şehirde servet değerinde satabilirsin.',
+            effects: { gold: -60, good: { id: 'ipek', qty: 2 }, morale: 5 },
+          },
+          {
+            weight: 0.38,
+            text: 'Sandık yarım çıktı ve kılavuz gecenin karanlığında sıvıştı! Kervanın tuzağa düşmeden geri döndü.',
+            effects: { gold: -60, morale: -8, hp: -10 },
+          },
+        ],
+      },
+      {
+        label: '🛡 Teklifi reddet ve ana yoldan devam et',
+        hint: 'Sıfır risk.',
+        outcomes: [
+          {
+            weight: 1,
+            text: 'Şüpheli kılavuzu geri çevirip güvenli ticaret yolunda ilerlediniz.',
+            effects: { morale: 2 },
+          },
+        ],
+      },
+    ],
+  },
 ];

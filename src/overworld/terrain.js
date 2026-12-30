@@ -4,7 +4,7 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG, SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js?v=4';
+import { WORLD_CONFIG, SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js?v=5';
 
 export function createTerrain(scene) {
   const { width, height, mapImagePath } = WORLD_CONFIG;

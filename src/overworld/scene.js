@@ -3,7 +3,7 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=5';
 import { getDaylightFactor } from '../core/timeSystem.js';
 
 export function createOverworldScene(container) {

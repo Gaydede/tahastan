@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css?v=4">
+  <link rel="stylesheet" href="./css/style.css?v=5">
 
   <script type="importmap">
     {
@@ -132,6 +132,10 @@
         <span class="thumb-text">Birlik</span>
         <span id="party-upgrade-badge" class="upgrade-dot hidden" aria-label="Terfi hazır">⬆</span>
       </button>
+      <button id="btn-open-kingdom" class="thumb-btn thumb-btn--secondary" type="button" title="Krallık, Diplomasi ve Vergiler">
+        <span class="thumb-icon">👑</span>
+        <span class="thumb-text">Krallık</span>
+      </button>
     </div>
 
     <div class="bottom-right-controls">
@@ -144,12 +148,12 @@
       </button>
     </div>
 
-    <!-- 1. YERLEŞİM MENÜSÜ (Asker, Pazar, Dinlen, Bilgi) -->
+    <!-- 1. YERLEŞİM MENÜSÜ (Asker/Yoldaş, Pazar, Han/Turnuva, Kuşat/Bilgi) -->
     <section id="settlement-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settlement-title">
       <div class="modal-sheet modal-sheet--tall">
         <div class="modal-header">
           <div>
-            <div class="modal-eyebrow" id="settlement-type-culture">ŞEHİR · DEMİR YEMİNLİLER</div>
+            <div class="modal-eyebrow" id="settlement-type-culture">ŞEHİR · DEMİR YEMİN KRALLIĞI</div>
             <h2 class="modal-title" id="settlement-title">Karakale</h2>
           </div>
           <button id="btn-close-settlement" class="icon-btn icon-btn--close" type="button" aria-label="Kapat">✕</button>
@@ -160,11 +164,27 @@
         <nav id="settlement-tabs" class="modal-tabs" aria-label="Yerleşim Sekmeleri">
           <button type="button" class="tab-btn is-active" data-tab="recruit">⚔ Asker</button>
           <button type="button" class="tab-btn" data-tab="trade">⚖ Pazar</button>
-          <button type="button" class="tab-btn" data-tab="rest">🔥 Dinlen</button>
-          <button type="button" class="tab-btn" data-tab="info">📜 Bilgi</button>
+          <button type="button" class="tab-btn" data-tab="rest">🏆 Han</button>
+          <button type="button" class="tab-btn" data-tab="info">🏰 Kuşat</button>
         </nav>
 
         <div id="settlement-tab-content" class="modal-body"></div>
+      </div>
+    </section>
+
+    <!-- 1B. KRALLIK, DİPLOMASİ & VERGİLER MENÜSÜ (FAZ 5) -->
+    <section id="kingdom-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="kingdom-modal-title">
+      <div class="modal-sheet modal-sheet--tall">
+        <div class="modal-header">
+          <div>
+            <div class="modal-eyebrow">DİPLOMASİ &amp; TİCARET SÖYLENTİLERİ</div>
+            <h2 class="modal-title" id="kingdom-modal-title">Krallık &amp; Sancaklar</h2>
+          </div>
+          <button id="btn-close-kingdom" class="icon-btn icon-btn--close" type="button" aria-label="Kapat">✕</button>
+        </div>
+
+        <div id="kingdom-quick-meta" class="quick-meta-strip"></div>
+        <div id="kingdom-body" class="modal-body"></div>
       </div>
     </section>
 
@@ -308,6 +328,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
 
-  <script type="module" src="./src/main.js?v=4"></script>
+  <script type="module" src="./src/main.js?v=5"></script>
 </body>
 </html>

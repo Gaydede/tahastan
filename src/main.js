@@ -1,29 +1,33 @@
 /**
- * TAHASTAN — Ana Uygulama Başlatıcı (Faz 4: Aydınlık Geniş Dünya, Ses Efektleri & Sağlam 3D Arena)
+ * TAHASTAN — Faz 5 Ana Başlatıcı
+ * Krallıklar, 3D Kale Kuşatması, 3D Arena Turnuvaları, Han Yoldaşları & Riskli Kervan Ticareti
  */
 
 import * as THREE from 'three';
-import { SETTLEMENTS, WORLD_CONFIG } from '../data/worldData.js?v=4';
-import { ENEMY_TEMPLATES } from '../data/enemiesData.js?v=4';
-import { createInitialState, resetStateToDefault, tickAutoSave } from './core/state.js?v=4';
-import { saveGameState } from './core/storage.js?v=4';
-import { updateTimeSystem } from './core/timeSystem.js?v=4';
-import { updateSurvival } from './core/survival.js?v=4';
+import { SETTLEMENTS, WORLD_CONFIG } from '../data/worldData.js?v=5';
+import { ENEMY_TEMPLATES } from '../data/enemiesData.js?v=5';
+import { FACTIONS } from '../data/factionsData.js?v=5';
+import { createInitialState, resetStateToDefault, tickAutoSave } from './core/state.js?v=5';
+import { saveGameState } from './core/storage.js?v=5';
+import { updateTimeSystem } from './core/timeSystem.js?v=5';
+import { updateSurvival } from './core/survival.js?v=5';
+import { getSettlementOwner } from './core/diplomacy.js?v=5';
 import { sound } from './core/audio.js';
-import { createOverworldScene } from './overworld/scene.js?v=4';
-import { createTerrain } from './overworld/terrain.js?v=4';
-import { createCameraRig } from './overworld/cameraRig.js?v=4';
-import { createWorldEntities } from './overworld/settlements.js?v=4';
-import { createPlayerPawn } from './overworld/playerPawn.js?v=4';
-import { createRoamingEnemies } from './overworld/enemies.js?v=4';
-import { createHUD } from './ui/hud.js?v=4';
-import { createDevMode } from './ui/devMode.js?v=4';
-import { createSettlementModal } from './ui/settlementModal.js?v=4';
-import { createPartyModal } from './ui/partyModal.js?v=4';
-import { createEventModal } from './ui/eventModal.js?v=4';
-import { createEncounterModal } from './ui/encounterModal.js?v=4';
-import { createBattleUI } from './ui/battleUI.js?v=4';
-import { startBattleSession } from './battle/battleEngine.js?v=4';
+import { createOverworldScene } from './overworld/scene.js?v=5';
+import { createTerrain } from './overworld/terrain.js?v=5';
+import { createCameraRig } from './overworld/cameraRig.js?v=5';
+import { createWorldEntities } from './overworld/settlements.js?v=5';
+import { createPlayerPawn } from './overworld/playerPawn.js?v=5';
+import { createRoamingEnemies } from './overworld/enemies.js?v=5';
+import { createHUD } from './ui/hud.js?v=5';
+import { createDevMode } from './ui/devMode.js?v=5';
+import { createSettlementModal } from './ui/settlementModal.js?v=5';
+import { createPartyModal } from './ui/partyModal.js?v=5';
+import { createKingdomModal } from './ui/kingdomModal.js?v=5';
+import { createEventModal } from './ui/eventModal.js?v=5';
+import { createEncounterModal } from './ui/encounterModal.js?v=5';
+import { createBattleUI } from './ui/battleUI.js?v=5';
+import { startBattleSession } from './battle/battleEngine.js?v=5';
 
 function bootstrap() {
   const container = document.getElementById('canvas-container');
@@ -56,6 +60,9 @@ function bootstrap() {
   }
 
   let cameraRig = null;
+  let worldEntities = null;
+  let enemies = null;
+
   const hud = createHUD(state, {
     onCenterParty: () => {
       sound.playTap();
@@ -88,15 +95,17 @@ function bootstrap() {
     });
   }
 
-  const settlementModal = createSettlementModal(state, {
-    showToast: hud.showToast,
-    onTimeJump: advanceTimeByHours,
-    onStateChange: () => hud.update(),
-  });
-
   const partyModal = createPartyModal(state, {
     showToast: hud.showToast,
     onStateChange: () => hud.update(),
+  });
+
+  createKingdomModal(state, {
+    showToast: hud.showToast,
+    onStateChange: () => {
+      worldEntities?.syncOwnerBanners(state);
+      hud.update();
+    },
   });
 
   const eventModal = createEventModal(state, {
@@ -104,12 +113,10 @@ function bootstrap() {
   });
 
   const battleUI = createBattleUI();
-  let enemies = null;
 
   function enterBattleArena3D(band) {
     if (activeBattle || !band) return;
 
-    // Mobil önbellek veya eksik DOM durumuna karşı güvenli koruma
     if (!battleUI.overlay || !battleUI.joystickEl || !battleUI.attackBtn) {
       hud.showToast('Sayfa önbelleği eski görünüyor — lütfen sayfayı yenileyin.', 3600);
       return;
@@ -133,13 +140,14 @@ function bootstrap() {
         enemyBand: band,
         ui: battleUI,
         onComplete: (summary) => {
-          if (!band.isPractice) {
+          if (!band.isPractice && band.battleMode !== 'siege' && band.battleMode !== 'tournament') {
             if (summary.type === 'victory') {
               enemies?.defeatBand(band);
             } else {
               enemies?.disengageBand(band, state.player.x, state.player.z);
             }
           }
+          worldEntities?.syncOwnerBanners(state);
           saveGameState(state);
 
           battleUI.hide();
@@ -169,6 +177,60 @@ function bootstrap() {
     }
   }
 
+  function startSiegeBattle(settlement) {
+    const ownerId = getSettlementOwner(state, settlement.id);
+    const faction = FACTIONS[ownerId];
+    const siegeBand = {
+      id: `siege_${settlement.id}`,
+      battleMode: 'siege',
+      targetSettlement: settlement,
+      alive: true,
+      count: 10,
+      template: {
+        name: `${settlement.name} Garnizonu`,
+        bannerColor: faction?.color || settlement.bannerColor || '#9e2e2e',
+        biome: 'siege',
+        speed: 9.2,
+        powerPerUnit: 10.6,
+        goldReward: [200, 280],
+        foodReward: [8, 14],
+        lootGoods: ['silah', 'ipek', 'demir'],
+        xpReward: 65,
+      },
+    };
+    enterBattleArena3D(siegeBand);
+  }
+
+  function startTournamentBattle(settlement) {
+    const tourneyBand = {
+      id: `tourney_${settlement.id}`,
+      battleMode: 'tournament',
+      targetSettlement: settlement,
+      alive: true,
+      count: 3,
+      template: {
+        name: `${settlement.name} Şampiyonları`,
+        bannerColor: '#c9972e',
+        biome: 'tournament',
+        speed: 9.5,
+        powerPerUnit: 9.4,
+        goldReward: [160, 160],
+        foodReward: [0, 0],
+        lootGoods: [],
+        xpReward: 35,
+      },
+    };
+    enterBattleArena3D(tourneyBand);
+  }
+
+  const settlementModal = createSettlementModal(state, {
+    showToast: hud.showToast,
+    onTimeJump: advanceTimeByHours,
+    onStateChange: () => hud.update(),
+    onStartSiege: (settlement) => startSiegeBattle(settlement),
+    onStartTournament: (settlement) => startTournamentBattle(settlement),
+  });
+
   const encounterModal = createEncounterModal(state, {
     onEnterArena3D: (band) => enterBattleArena3D(band),
     onVictory: (band) => {
@@ -190,7 +252,7 @@ function bootstrap() {
     encounterModal.open(band);
   }
 
-  const worldEntities = createWorldEntities(scene, labelsContainer, {
+  worldEntities = createWorldEntities(scene, labelsContainer, {
     onSelectSettlement: (settlement) => {
       if (state.mode !== 'overworld' || state.modalOpen) return;
       if (state.dev.enabled) {
@@ -201,6 +263,7 @@ function bootstrap() {
       handleSettlementCommand(settlement);
     },
   });
+  worldEntities.syncOwnerBanners(state);
 
   enemies = createRoamingEnemies(scene, labelsContainer, {
     onSelectEnemy: (band) => {
@@ -228,12 +291,14 @@ function bootstrap() {
       resetStateToDefault(state);
       pawn.syncPositionFromState();
       enemies.resetAllBands();
+      worldEntities.syncOwnerBanners(state);
       cameraRig?.focusOn(state.player.x, state.player.z, false);
     },
     onTestArena: () => {
       const sampleBand = {
         id: 'dev_practice',
         isPractice: true,
+        battleMode: 'field',
         alive: true,
         count: 5,
         template: ENEMY_TEMPLATES[0],
@@ -292,7 +357,7 @@ function bootstrap() {
   if (state.loadedFromSave) {
     hud.showToast(`Kayıt yüklendi — Gün ${state.day}`, 2000);
   } else {
-    hud.showToast('Tahastan’a hoş geldin! 6 şehir, 5 köy ve 3D Savaş Arenası seni bekliyor.', 3400);
+    hud.showToast('Faz 5: Şehir fethet, turnuvaya gir, yoldaş kirala ve riskli kervan sür!', 3600);
   }
 
   document.addEventListener('visibilitychange', () => {

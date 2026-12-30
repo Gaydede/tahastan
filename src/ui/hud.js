@@ -2,8 +2,8 @@
  * TAHASTAN - Mobil Arayüz (HUD), Bekle Butonu, Tam Ekran ve Durum Uyarıları
  */
 
-import { TROOPS } from '../../data/troopsData.js?v=4';
-import { XP_PER_UPGRADE, getPartyCount } from '../core/state.js';
+import { TROOPS } from '../../data/troopsData.js?v=5';
+import { XP_PER_UPGRADE, getPartyCount, getCargoValue } from '../core/state.js';
 import { formatClock, getDayPhaseLabel } from '../core/timeSystem.js';
 import { sound } from '../core/audio.js';
 
@@ -187,12 +187,16 @@ export function createHUD(state, { onCenterParty }) {
       elWaitSub.textContent = 'Dokun / Basılı tut';
     }
 
-    // Lanetli bölge veya açlık uyarısı
+    // Lanetli bölge, açlık veya değerli kervan riski uyarısı
+    const cargoVal = getCargoValue(state);
     if (state.food <= 0.05) {
       elZoneBanner.textContent = '⚠ ERZAK TÜKENDİ — Moral düşüyor, köyden erzak al!';
       elZoneBanner.classList.remove('hidden');
     } else if (state.player.inCursedZone) {
-      elZoneBanner.textContent = `☠ Lanetli Bölge: ${state.player.inCursedZone.name} (Moral azalıyor)`;
+      elZoneBanner.textContent = `☠ Tehlike Bölgesi: ${state.player.inCursedZone.name} (Moral azalıyor)`;
+      elZoneBanner.classList.remove('hidden');
+    } else if (cargoVal >= 150) {
+      elZoneBanner.textContent = `⚖ Yüklü Kervan (${cargoVal}◆) — Yavaşladın, haydutların hedefindesin!`;
       elZoneBanner.classList.remove('hidden');
     } else {
       elZoneBanner.classList.add('hidden');

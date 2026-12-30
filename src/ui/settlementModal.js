@@ -1,13 +1,22 @@
 /**
- * TAHASTAN - Mobil Yerleşim Menüsü (Asker Toplama, Pazar/Ticaret, Dinlenme, Bilgi)
+ * TAHASTAN - Faz 5: Mobil Yerleşim Menüsü
+ * - Asker Toplama + Han Yoldaşları
+ * - Riskli Pazar (Gümrük Vergisi, Piyasa Doygunluğu, Kıtlık Söylentisi)
+ * - Han (Dinlenme + 3D Arena Turnuvası)
+ * - Kuşatma (3D Kale Kuşatması & Şehir Fethetme) + Bilgi
  */
 
-import { CULTURES } from '../../data/culturesData.js?v=4';
-import { GOODS } from '../../data/goodsData.js?v=4';
-import { TROOPS } from '../../data/troopsData.js?v=4';
+import { CULTURES } from '../../data/culturesData.js?v=5';
+import { GOODS } from '../../data/goodsData.js?v=5';
+import { TROOPS } from '../../data/troopsData.js?v=5';
+import { COMPANIONS } from '../../data/companionsData.js?v=5';
+import { FACTIONS } from '../../data/factionsData.js?v=5';
 import {
   getPartyCount,
   getCargoCount,
+  getMaxCargo,
+  getCargoValue,
+  hasCompanion,
   addTroops,
   addGoodToInventory,
   removeGoodFromInventory,
@@ -15,13 +24,19 @@ import {
 import {
   ensureSettlementFresh,
   getGoodPrices,
+  getTariffRate,
+  canTradeInSettlement,
   getRecruitCost,
   getRestOffer,
 } from '../core/economy.js';
+import { getSettlementOwner, isAtWarWithFaction } from '../core/diplomacy.js';
 import { saveGameState } from '../core/storage.js';
 import { sound } from '../core/audio.js';
 
-export function createSettlementModal(state, { showToast, onTimeJump, onStateChange }) {
+export function createSettlementModal(
+  state,
+  { showToast, onTimeJump, onStateChange, onStartSiege, onStartTournament }
+) {
   const modal = document.getElementById('settlement-modal');
   const btnClose = document.getElementById('btn-close-settlement');
   const elEyebrow = document.getElementById('settlement-type-culture');
@@ -70,15 +85,20 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
     const s = currentSettlement;
     const rt = ensureSettlementFresh(state, s.id);
     const culture = CULTURES[s.cultureId];
+    const ownerId = getSettlementOwner(state, s.id);
+    const ownerFaction = FACTIONS[ownerId];
     const typeLabel = s.type === 'city' ? 'ŞEHİR' : 'KÖY';
 
-    elEyebrow.textContent = `${typeLabel} · ${(culture?.name || s.cultureId).toLocaleUpperCase('tr-TR')}`;
+    elEyebrow.textContent =
+      ownerId === 'player'
+        ? `👑 SENİN ${typeLabel}İN · TAHASTAN KRALLIĞI`
+        : `${typeLabel} · ${(ownerFaction?.name || culture?.name || s.cultureId).toLocaleUpperCase('tr-TR')}`;
     elTitle.textContent = s.name;
 
     elMetaStrip.innerHTML = `
       <span>◆ ${Math.floor(state.gold)} Altın</span>
       <span>⚔ ${getPartyCount(state)}/${state.maxPartySize}</span>
-      <span>🎒 ${getCargoCount(state)}/${state.maxCargo}</span>
+      <span>🎒 ${getCargoCount(state)}/${getMaxCargo(state)}</span>
       <span>🍞 ${Math.floor(state.food)} Erzak</span>
     `;
 
@@ -89,16 +109,49 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
     if (activeTab === 'recruit') renderRecruitTab(s, rt);
     else if (activeTab === 'trade') renderTradeTab(s, rt);
     else if (activeTab === 'rest') renderRestTab(s);
-    else renderInfoTab(s, culture);
+    else renderInfoTab(s, culture, ownerId);
   }
 
   function renderRecruitTab(s, rt) {
+    const ownerId = getSettlementOwner(state, s.id);
+    if (isAtWarWithFaction(state, ownerId)) {
+      contentEl.innerHTML = `
+        <div class="empty-note">
+          ⚔ Bu yerleşimin bağlı olduğu krallıkla <strong>savaştasın!</strong> Buradan asker toplayamazsın.
+          Dilersen <strong>🏰 Kuşat / Bilgi</strong> sekmesinden şehre saldırabilirsin.
+        </div>
+      `;
+      return;
+    }
+
     const partyCount = getPartyCount(state);
     const freeSlots = state.maxPartySize - partyCount;
-    const subtitle =
-      s.type === 'village'
-        ? 'Köy meydanında sancağına katılmaya hazır yerel acemiler:'
-        : 'Şehir hanında kılıcını altına kiralayan savaşçılar ve paralı askerler:';
+
+    // Bu şehir hanında bekleyen özel Yoldaş var mı?
+    const localCompanions =
+      s.type === 'city'
+        ? COMPANIONS.filter((c) => c.homeCityId === s.id && !hasCompanion(state, c.id))
+        : [];
+
+    const compHtml = localCompanions
+      .map((c) => {
+        const canHire = freeSlots > 0 && state.gold >= c.hireCost;
+        return `
+          <div class="list-row list-row--hero">
+            <div class="list-row__info">
+              <div class="list-row__title">
+                ⭐ ${c.name} <span class="tier-pill">${c.role} · ÖLMEZ YOLDAŞ</span>
+              </div>
+              <div class="list-row__sub">${c.bonusText}</div>
+              <div class="list-row__meta">Ücret: <strong class="text-gold">${c.hireCost} Altın</strong> · 6 Altın/gün</div>
+            </div>
+            <div class="list-row__actions">
+              <button type="button" class="mini-btn mini-btn--gold" data-hire-comp="${c.id}" ${canHire ? '' : 'disabled'}>Katıl</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
 
     const rows = rt.recruits
       .map((rec) => {
@@ -132,15 +185,30 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       .join('');
 
     contentEl.innerHTML = `
-      <p class="tab-intro">${subtitle}</p>
-      <div class="list-stack">${rows || '<div class="empty-note">Şu an toplanacak asker yok. Yarın tekrar uğra.</div>'}</div>
+      <div class="list-stack">
+        ${compHtml}
+        ${rows || '<div class="empty-note">Şu an toplanacak asker yok. Yarın tekrar uğra.</div>'}
+      </div>
     `;
+
+    contentEl.querySelectorAll('[data-hire-comp]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const comp = COMPANIONS.find((c) => c.id === btn.dataset.hireComp);
+        if (!comp) return;
+        if (state.gold < comp.hireCost || getPartyCount(state) >= state.maxPartySize) return;
+        state.gold -= comp.hireCost;
+        state.companions.push(comp.id);
+        sound.playVictory();
+        saveGameState(state);
+        onStateChange?.();
+        showToast(`⭐ ${comp.name} (${comp.role}) sancağına katıldı!`);
+        render();
+      });
+    });
 
     contentEl.querySelectorAll('[data-recruit]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const troopId = btn.dataset.recruit;
-        const qty = Number(btn.dataset.qty || 1);
-        handleRecruit(s, rt, troopId, qty);
+        handleRecruit(s, rt, btn.dataset.recruit, Number(btn.dataset.qty || 1));
       });
     });
   }
@@ -169,10 +237,23 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
   }
 
   function renderTradeTab(s, rt) {
+    if (!canTradeInSettlement(state, s)) {
+      contentEl.innerHTML = `
+        <div class="empty-note">
+          ⚔ Savaş halinde olduğun bu şehrin pazarı sana <strong>kapalı!</strong>
+          Barış yapabilir veya şehri kuşatıp ele geçirebilirsin.
+        </div>
+      `;
+      return;
+    }
+
     const rationCost = s.type === 'village' ? 18 : 24;
     const cargoCount = getCargoCount(state);
+    const maxCargo = getMaxCargo(state);
+    const tariffPct = Math.round(getTariffRate(state, s) * 100);
+    const cargoValue = getCargoValue(state);
+    const shock = state.marketShock;
 
-    // Önce ucuz/üretilen veya elde bulunan malları üstte göster
     const goodList = Object.values(GOODS).sort((a, b) => {
       const ownedA = state.inventory[a.id]?.qty || 0;
       const ownedB = state.inventory[b.id]?.qty || 0;
@@ -188,25 +269,26 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
         const entry = rt.market[good.id] || { stock: 0 };
         const owned = state.inventory[good.id]?.qty || 0;
         const avgBuy = state.inventory[good.id]?.avgPrice || 0;
-        const { buyPrice, sellPrice, trend } = getGoodPrices(s, rt, good.id);
+        const { buyPrice, sellPrice, trend, shockTag } = getGoodPrices(s, rt, good.id, state);
 
         if (entry.stock <= 0 && owned <= 0) return '';
 
-        const trendBadge =
-          trend === 'cheap'
-            ? '<span class="price-badge price-badge--cheap">Ucuz Üretim</span>'
+        const trendBadge = shockTag
+          ? `<span class="price-badge ${shockTag === 'KITLIK!' ? 'price-badge--high' : 'price-badge--cheap'}">🔥 ${shockTag}</span>`
+          : trend === 'cheap'
+            ? '<span class="price-badge price-badge--cheap">Ucuz</span>'
             : trend === 'expensive'
-              ? '<span class="price-badge price-badge--high">Yüksek Kâr</span>'
+              ? '<span class="price-badge price-badge--high">Talep Var</span>'
               : '';
 
         const profitHint =
           owned > 0 && avgBuy > 0
             ? sellPrice > avgBuy
-              ? `<span class="profit-pos">+${sellPrice - avgBuy} kâr/adet</span>`
-              : `<span class="profit-neg">${sellPrice - avgBuy}/adet</span>`
+              ? `<span class="profit-pos">+${sellPrice - avgBuy} net kâr</span>`
+              : `<span class="profit-neg">${sellPrice - avgBuy} zarar</span>`
             : '';
 
-        const freeCargo = state.maxCargo - cargoCount;
+        const freeCargo = maxCargo - cargoCount;
         const maxBuy5 = Math.min(5, entry.stock, freeCargo, Math.floor(state.gold / buyPrice));
         const canBuy1 = entry.stock >= 1 && freeCargo >= 1 && state.gold >= buyPrice;
 
@@ -217,10 +299,10 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
                 ${good.name} ${good.isFood ? '🍞' : ''} ${trendBadge}
               </div>
               <div class="list-row__sub">
-                Pazar: <strong>${entry.stock}</strong> · Çantanda: <strong>${owned}</strong> ${profitHint}
+                Stok: <strong>${entry.stock}</strong> · Çantanda: <strong>${owned}</strong> ${profitHint}
               </div>
               <div class="list-row__meta">
-                Alış: <strong class="text-gold">${buyPrice}</strong> · Satış: <strong>${sellPrice}</strong>
+                Alış: <strong class="text-gold">${buyPrice}</strong> · Net Satış: <strong>${sellPrice}</strong>
               </div>
             </div>
             <div class="list-row__actions list-row__actions--trade">
@@ -234,7 +316,15 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       })
       .join('');
 
+    const riskWarning =
+      cargoValue >= 150
+        ? `<div class="trade-risk-note">⚠ <strong>Kervan Riski Aktif (${cargoValue}◆ yük):</strong> Haritada yavaşlarsın, haydutlar seni uzaktan kovalar ve yenilgide mal yağmalar!</div>`
+        : `<div class="trade-info-note">⚖ Şehir Gümrük Vergisi: <strong>%${tariffPct}</strong> · Çok mal satarsan fiyat düşer! ${
+            shock ? `· 🔥 Söylenti: <strong>${shock.shortage.cityName}</strong> şehrinde ${GOODS[shock.shortage.goodId]?.name} kıtlığı var!` : ''
+          }</div>`;
+
     contentEl.innerHTML = `
+      ${riskWarning}
       <div class="ration-banner">
         <div>
           <strong>🍞 Hızlı Erzak İkmali</strong>
@@ -258,10 +348,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
 
     contentEl.querySelectorAll('[data-trade]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const action = btn.dataset.trade;
-        const goodId = btn.dataset.good;
-        const qty = Number(btn.dataset.qty || 1);
-        handleTrade(s, rt, action, goodId, qty);
+        handleTrade(s, rt, btn.dataset.trade, btn.dataset.good, Number(btn.dataset.qty || 1));
       });
     });
   }
@@ -271,31 +358,46 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
     const entry = rt.market[goodId] || { stock: 0, priceShift: 0 };
     if (!good || qty <= 0) return;
 
-    const { buyPrice, sellPrice } = getGoodPrices(s, rt, goodId);
-
     if (action === 'buy') {
-      const freeCargo = state.maxCargo - getCargoCount(state);
-      const actual = Math.min(qty, entry.stock, freeCargo, Math.floor(state.gold / buyPrice));
-      if (actual <= 0) {
+      const freeCargo = getMaxCargo(state) - getCargoCount(state);
+      let bought = 0;
+      let totalSpent = 0;
+      // Her adet alışta piyasa fiyatı dinamik artar (stok azaldıkça pahalanır)
+      for (let i = 0; i < qty; i++) {
+        if (entry.stock <= 0 || bought >= freeCargo) break;
+        const { buyPrice } = getGoodPrices(s, rt, goodId, state);
+        if (state.gold < buyPrice) break;
+        state.gold -= buyPrice;
+        entry.stock -= 1;
+        addGoodToInventory(state, goodId, 1, buyPrice);
+        bought += 1;
+        totalSpent += buyPrice;
+      }
+      if (bought <= 0) {
         showToast(freeCargo <= 0 ? 'Kargo kapasitesi dolu!' : 'Yeterli altın yok!');
         return;
       }
-      state.gold -= actual * buyPrice;
-      entry.stock -= actual;
-      addGoodToInventory(state, goodId, actual, buyPrice);
       state.stats.tradesDone += 1;
       sound.playCoin();
-      showToast(`⚖ ${actual}× ${good.name} alındı (-${actual * buyPrice} Altın).`);
+      showToast(`⚖ ${bought}× ${good.name} alındı (-${totalSpent} Altın).`);
     } else {
       const owned = state.inventory[goodId]?.qty || 0;
-      const actual = Math.min(qty, owned);
-      if (actual <= 0) return;
-      removeGoodFromInventory(state, goodId, actual);
-      entry.stock += actual;
-      state.gold += actual * sellPrice;
+      const limit = Math.min(qty, owned);
+      let sold = 0;
+      let totalEarned = 0;
+      // Her adet satışta piyasa doygunluğu artar ve fiyat düşer!
+      for (let i = 0; i < limit; i++) {
+        const { sellPrice } = getGoodPrices(s, rt, goodId, state);
+        removeGoodFromInventory(state, goodId, 1);
+        entry.stock += 1;
+        state.gold += sellPrice;
+        sold += 1;
+        totalEarned += sellPrice;
+      }
+      if (sold <= 0) return;
       state.stats.tradesDone += 1;
       sound.playCoin();
-      showToast(`💰 ${actual}× ${good.name} satıldı (+${actual * sellPrice} Altın).`);
+      showToast(`💰 ${sold}× ${good.name} satıldı (+${totalEarned} Altın, gümrük sonrası).`);
     }
 
     rt.market[goodId] = entry;
@@ -305,18 +407,41 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
   }
 
   function renderRestTab(s) {
-    const offer = getRestOffer(s);
+    const offer = getRestOffer(s, state);
     const canAfford = state.gold >= offer.cost;
+    const ownerId = getSettlementOwner(state, s.id);
+    const atWar = isAtWarWithFaction(state, ownerId);
+
+    const lastTourneyDay = state.diplomacy.tournamentLastDay?.[s.id] || 0;
+    const tourneyReady = s.type === 'city' && !atWar && state.day > lastTourneyDay;
+    const canEnterTourney = tourneyReady && state.gold >= 30;
+
+    const tourneyCard =
+      s.type === 'city'
+        ? `
+          <div class="rest-card">
+            <div class="rest-card__header">
+              <h3>🏆 3D Arena Turnuvası</h3>
+              <span class="text-gold"><strong>Giriş: 30 Altın → Ödül: 160 Altın</strong></span>
+            </div>
+            <p class="settlement-desc">
+              Şehir arenasında 2v3 gladyatör dövüşüne katıl! Askerlerin zarar görmez; kazanırsan büyük altın, moral ve şehir itibarı kazanırsın.
+            </p>
+            <button type="button" id="btn-start-tournament" class="choice-card choice-card--combat" ${canEnterTourney ? '' : 'disabled'}>
+              <strong>🏆 ${tourneyReady ? '3D Turnuvaya Katıl (-30 Altın)' : atWar ? 'Savaşta Turnuva Kapalı' : 'Bugünkü Turnuva Tamamlandı (Yarın Gel)'}</strong>
+              <span>Ödül: +160 Altın, +12 Moral, +10 Krallık İtibarı, +35 TP</span>
+            </button>
+          </div>
+        `
+        : '';
 
     contentEl.innerHTML = `
+      ${tourneyCard}
       <div class="rest-card">
         <div class="rest-card__header">
           <h3>🔥 ${offer.label}</h3>
-          <span class="text-gold"><strong>${offer.cost} Altın</strong></span>
+          <span class="text-gold"><strong>${offer.cost === 0 ? 'ÜCRETSİZ' : `${offer.cost} Altın`}</strong></span>
         </div>
-        <p class="settlement-desc">
-          Sıcak yemek, kuru yatak ve sağlam surlar altında dinlenerek Kaptan canını ve birlik moralini yenile.
-        </p>
         <div class="rest-stats-grid">
           <div class="meta-box">
             <div class="meta-label">Kaptan Canı</div>
@@ -329,17 +454,27 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
             <span class="profit-pos"> (+${offer.moraleGain}%)</span>
           </div>
         </div>
-        <button type="button" id="btn-do-rest" class="primary-btn" ${canAfford ? '' : 'disabled'}>
-          🔥 Dinlen ve Zamanı İlerlet (-${offer.cost} Altın)
+        <button type="button" id="btn-do-rest" class="primary-btn" ${canAfford && !atWar ? '' : 'disabled'}>
+          🔥 Dinlen ve Zamanı İlerlet ${offer.cost > 0 ? `(-${offer.cost} Altın)` : '(Ücretsiz)'}
         </button>
       </div>
     `;
 
+    document.getElementById('btn-start-tournament')?.addEventListener('click', () => {
+      if (!canEnterTourney) return;
+      state.gold -= 30;
+      state.diplomacy.tournamentLastDay[s.id] = state.day;
+      const target = s;
+      close();
+      onStartTournament?.(target);
+    });
+
     document.getElementById('btn-do-rest')?.addEventListener('click', () => {
-      if (state.gold < offer.cost) return;
+      if (!canAfford || atWar) return;
       state.gold -= offer.cost;
       state.captainHp = Math.min(state.maxCaptainHp, state.captainHp + offer.hpGain);
       state.morale = Math.min(100, state.morale + offer.moraleGain);
+      sound.playCoin();
       onTimeJump?.(offer.hours);
       ensureSettlementFresh(state, s.id);
       saveGameState(state);
@@ -349,7 +484,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
     });
   }
 
-  function renderInfoTab(s, culture) {
+  function renderInfoTab(s, culture, ownerId) {
     const produces = (s.produces || [])
       .map((id) => `<span class="tag">${GOODS[id]?.name || id}</span>`)
       .join('');
@@ -357,7 +492,29 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       .map((id) => `<span class="tag">${GOODS[id]?.name || id}</span>`)
       .join('');
 
+    const canSiege = s.type === 'city' && ownerId !== 'player';
+    const siegeSection = canSiege
+      ? `
+        <div class="rest-card">
+          <div class="rest-card__header">
+            <h3>🏰 ${s.name} Kuşatması</h3>
+            <span class="profit-neg"><strong>Zorlu 3D Kuşatma</strong></span>
+          </div>
+          <p class="settlement-desc">
+            Surlardaki gedikten saldırıp şehir garnizonunu yen! Kazanırsan <strong>${s.name}</strong> ve bağlı köyleri kendi krallığına (Tahastan Krallığı) geçer ve her gün <strong>+85 Altın vergi</strong> öder.
+          </p>
+          <button type="button" id="btn-start-siege" class="choice-card choice-card--combat">
+            <strong>🏰 3D Kuşatma Başlat (${FACTIONS[ownerId]?.name || 'Krallık'} ile Savaş Açılır!)</strong>
+            <span>Öneri: En az 10+ asker ve yoldaşlarla saldır</span>
+          </button>
+        </div>
+      `
+      : ownerId === 'player'
+        ? '<div class="ration-banner"><div><strong>👑 Bu Toprak Senin Krallığına Ait!</strong><span>Her sabah vergi toplarsın, gümrük vergisi %0 ve dinlenme ücretsizdir.</span></div></div>'
+        : '';
+
     contentEl.innerHTML = `
+      ${siegeSection}
       <p class="settlement-desc">${s.description || ''}</p>
       ${culture ? `<p class="settlement-footer-note"><strong>${culture.name}:</strong> ${culture.summary}</p>` : ''}
       <div class="settlement-meta-grid">
@@ -371,9 +528,15 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
         </div>
       </div>
       <div class="settlement-footer-note">
-        Garnizon: ~${s.garrisonSize || 0} asker · Koordinat: (${s.x}, ${s.z})
+        Hükümdar: ${FACTIONS[ownerId]?.name || ownerId} · Garnizon: ~${s.garrisonSize || 0} asker · Koordinat: (${s.x}, ${s.z})
       </div>
     `;
+
+    document.getElementById('btn-start-siege')?.addEventListener('click', () => {
+      const target = s;
+      close();
+      onStartSiege?.(target);
+    });
   }
 
   return {

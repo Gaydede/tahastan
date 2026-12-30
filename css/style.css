@@ -1472,3 +1472,38 @@ body {
     height: 62px;
   }
 }
+
+
+/* ==========================================================================
+   FAZ 5 — KRALLIK, YOLDAŞ & RİSKLİ TİCARET VURGULARI
+   ========================================================================== */
+
+.list-row--hero {
+  background: linear-gradient(180deg, rgba(64, 50, 24, 0.55), rgba(20, 18, 15, 0.85));
+  border-color: var(--border-brass-strong);
+}
+
+.trade-risk-note {
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: rgba(98, 30, 28, 0.45);
+  border: 1px solid rgba(214, 92, 82, 0.65);
+  color: #ffd0c8;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.trade-info-note {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: rgba(24, 34, 44, 0.65);
+  border: 1px solid rgba(130, 170, 200, 0.35);
+  color: #d6e4f0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.map-label.is-player-owned {
+  border-color: #f4cd74;
+  box-shadow: 0 0 14px rgba(232, 186, 84, 0.45), 0 4px 12px rgba(0, 0, 0, 0.65);
+}

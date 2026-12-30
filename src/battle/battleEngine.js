@@ -7,13 +7,14 @@
  */
 
 import * as THREE from 'three';
-import { TROOPS } from '../../data/troopsData.js';
-import { GOODS } from '../../data/goodsData.js';
+import { TROOPS } from '../../data/troopsData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=4';
 import { addGoodToInventory, grantPartyXp } from '../core/state.js';
 import { createBattleArena, getBiomeLabel } from './arena.js';
 import { createSoldierMesh, createFirstPersonViewModel } from './unitMesh.js';
 import { createBattleControls } from './touchControls.js';
 import { resolveArenaCollisions, updateUnitAI } from './battleAI.js';
+import { sound } from '../core/audio.js';
 
 export function startBattleSession({
   renderer,
@@ -212,7 +213,7 @@ export function startBattleSession({
   let playerKills = 0;
   let fallenAllyTroopIds = [];
 
-  function setOrder(order) {
+  function setOrder(order, playSound = true) {
     currentOrder = order;
     if (order === 'hold') {
       // Pozisyonu koru denildiğinde müttefikler şu anki konumlarını hat olarak alır
@@ -224,6 +225,7 @@ export function startBattleSession({
       }
     }
     ui.setActiveOrder(order);
+    if (playSound) sound.playHorn();
     const labels = {
       follow: '⚑ Emir: Beni Takip Et!',
       charge: '⚔ Emir: Hücum Et!',
@@ -244,6 +246,7 @@ export function startBattleSession({
 
     player.attackCooldown = player.attackCooldownMax;
     player.swingTimer = player.swingDuration;
+    sound.playSwordSwing();
 
     // Ön menzildeki düşmanlara (yönlü dövüş yok, sade ön yay) vur
     const fwdX = -Math.sin(camYaw);
@@ -299,9 +302,14 @@ export function startBattleSession({
     if (defender.isPlayer) {
       screenShake = Math.max(screenShake, blocked ? 0.14 : 0.34);
       if (blocked) {
+        sound.playBlock();
         ui.showFeed(`🛡 BLOK! (-${dmg})`);
+      } else {
+        sound.playHit();
       }
     } else if (attacker.isPlayer) {
+      if (blocked) sound.playBlock();
+      else sound.playHit();
       ui.showFeed(blocked ? `🛡 Düşman blokladı (-${dmg})` : `⚔ -${dmg} Hasar!`);
     }
 
@@ -358,7 +366,8 @@ export function startBattleSession({
 
   ui.setBiomeTitle(getBiomeLabel(biomeId), enemyBand.template.name);
   ui.setCameraMode(cameraMode);
-  setOrder('charge');
+  setOrder('charge', false);
+  sound.playHorn();
 
   function getAliveCounts() {
     let alliesAlive = allyReserveQueue.length;
@@ -402,6 +411,7 @@ export function startBattleSession({
     };
 
     if (type === 'victory') {
+      sound.playVictory();
       state.captainHp = Math.max(15, Math.round(player.hp));
       summary.goldGain = randInt(t.goldReward[0], t.goldReward[1]) + playerKills * 6;
       summary.foodGain = randInt(t.foodReward[0], t.foodReward[1]);

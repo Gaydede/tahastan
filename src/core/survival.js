@@ -2,9 +2,9 @@
  * TAHASTAN - Hayatta Kalma, Erzak Tüketimi, Günlük Maaş, Moral/Firar ve Karanlık Olaylar
  */
 
-import { WORLD_CONFIG } from '../../data/worldData.js';
-import { GOODS } from '../../data/goodsData.js';
-import { DARK_EVENTS } from '../../data/eventsData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=4';
+import { DARK_EVENTS } from '../../data/eventsData.js?v=4';
 import {
   getPartyCount,
   getDailyUpkeep,

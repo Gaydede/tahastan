@@ -3,7 +3,7 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
 
 export function createPlayerPawn(scene, state) {
   const halfW = WORLD_CONFIG.width * 0.48;

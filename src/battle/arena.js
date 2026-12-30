@@ -9,39 +9,39 @@ export const ARENA_HALF_SIZE = 34;
 
 const BIOME_PRESETS = {
   forest: {
-    label: 'Karanlık Orman',
-    fogColor: 0x111a18,
-    fogDensity: 0.015,
-    skyColor: 0x14201d,
-    ambientSky: 0x6f8c82,
-    ambientGround: 0x221e19,
-    sunColor: 0xd9c79e,
-    groundA: '#2a3326',
-    groundB: '#1f261c',
+    label: 'Zümrüt Orman',
+    fogColor: 0x8fb8d4,
+    fogDensity: 0.0065,
+    skyColor: 0x7cb0d8,
+    ambientSky: 0xd6eeff,
+    ambientGround: 0x526b42,
+    sunColor: 0xfff3d4,
+    groundA: '#547d43',
+    groundB: '#476b38',
     propType: 'forest',
   },
   steppe: {
-    label: 'Sisli Bozkır',
-    fogColor: 0x191817,
-    fogDensity: 0.013,
-    skyColor: 0x23201d,
-    ambientSky: 0x998b78,
-    ambientGround: 0x2b231b,
-    sunColor: 0xebcb98,
-    groundA: '#42392c',
-    groundB: '#312a20',
+    label: 'Altın Bozkır',
+    fogColor: 0xb7c9d6,
+    fogDensity: 0.0058,
+    skyColor: 0x8ab8dc,
+    ambientSky: 0xe2f0fc,
+    ambientGround: 0x756442,
+    sunColor: 0xfff0cc,
+    groundA: '#948350',
+    groundB: '#807043',
     propType: 'steppe',
   },
   cursed: {
-    label: 'Lanetli Toprak',
-    fogColor: 0x101715,
-    fogDensity: 0.019,
-    skyColor: 0x0d1413,
-    ambientSky: 0x5c7d6d,
-    ambientGround: 0x1c1517,
-    sunColor: 0x9cc2ae,
-    groundA: '#222624',
-    groundB: '#171a19',
+    label: 'Sisli Geçit',
+    fogColor: 0x62807c,
+    fogDensity: 0.0095,
+    skyColor: 0x527370,
+    ambientSky: 0xb8ddd6,
+    ambientGround: 0x424f47,
+    sunColor: 0xd9f2e6,
+    groundA: '#4d6155',
+    groundB: '#3f5247',
     propType: 'cursed',
   },
 };
@@ -57,12 +57,12 @@ export function createBattleArena(scene, biomeId = 'forest') {
   scene.background = new THREE.Color(preset.skyColor);
   scene.fog = new THREE.FogExp2(preset.fogColor, preset.fogDensity);
 
-  // Mobil dostu parlak ama karanlık fantezi atmosferli ışıklar
-  const hemi = new THREE.HemisphereLight(preset.ambientSky, preset.ambientGround, 1.35);
+  // Aydınlık, net ve ferah gündüz savaş ışıklandırması
+  const hemi = new THREE.HemisphereLight(preset.ambientSky, preset.ambientGround, 1.55);
   scene.add(hemi);
 
-  const dir = new THREE.DirectionalLight(preset.sunColor, 1.65);
-  dir.position.set(24, 42, 18);
+  const dir = new THREE.DirectionalLight(preset.sunColor, 2.05);
+  dir.position.set(28, 48, 22);
   scene.add(dir);
 
   // Prosedürel bloksu/dokulu arena zemini
@@ -188,12 +188,12 @@ function buildArenaPerimeter(scene, propType) {
 function buildBiomeProps(scene, propType, obstacles) {
   const lights = [];
 
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x3b3e45, roughness: 0.92, flatShading: true });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3525, roughness: 0.95, flatShading: true });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x253f2d, roughness: 0.92, flatShading: true });
-  const obeliskMat = new THREE.MeshStandardMaterial({ color: 0x1b2024, roughness: 0.85, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x7c818a, roughness: 0.9, flatShading: true });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x735238, roughness: 0.94, flatShading: true });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3f, roughness: 0.9, flatShading: true });
+  const obeliskMat = new THREE.MeshStandardMaterial({ color: 0x3c474d, roughness: 0.85, flatShading: true });
   const flameMat = new THREE.MeshBasicMaterial({
-    color: propType === 'cursed' ? 0x5be39d : 0xff9838,
+    color: propType === 'cursed' ? 0x6ef0ad : 0xffaa44,
   });
 
   // 4 köşede atmosferik meşale/mangal (2 aktif nokta ışık + 4 parlayan kor)

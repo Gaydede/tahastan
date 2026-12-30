@@ -1,171 +1,262 @@
 /**
- * TAHASTAN - Dünya Haritası ve Yerleşim Verileri (Veri Odaklı Şema)
- *
- * Kendi haritanızı (assets/map.png) eklediğinizde veya şehir/köy
- * koordinatlarını Dev Modu'ndan kopyalayıp buraya yapıştırdığınızda
- * oyun motoru dünyayı otomatik olarak günceller.
+ * TAHASTAN - Faz 4: Genişletilmiş Aydınlık Dünya Haritası ve Yerleşim Verileri
+ * 320×220 dünya boyutu, 6 Şehir, 5 Köy (toplam 11 yerleşim) ve 3 Tehlike Bölgesi.
  */
 
 export const WORLD_CONFIG = {
-  // 3D harita düzleminin boyutları (dünya birimi)
-  width: 220,
-  height: 150,
+  // Genişletilmiş 3D harita düzlemi
+  width: 320,
+  height: 220,
 
-  // Kendi çizdiğiniz harita görselinin yolu.
-  // Dosya bulunamazsa oyun otomatik olarak karanlık fantezi prosedürel harita üretir.
+  // Kendi çizdiğiniz harita görselinin yolu (yoksa aydınlık prosedürel harita üretilir)
   mapImagePath: './assets/map.png',
 
-  // Oyuncunun başlangıç konumu ve başlangıç değerleri
-  startPosition: { x: -8, z: 12 },
+  // Oyuncunun başlangıç konumu (merkezi Altın Vadi - Yitik Köy civarı)
+  startPosition: { x: -10, z: 14 },
   initialState: {
-    gold: 260,
-    food: 24,
-    morale: 84,
+    gold: 300,
+    food: 28,
+    morale: 88,
     captainHp: 100,
     maxCaptainHp: 100,
-    maxPartySize: 20,
-    maxCargo: 40,
+    maxPartySize: 24,
+    maxCargo: 50,
     day: 1,
-    hour: 8.5, // 08:30
-    // Başlangıç birliği (data/troopsData.js kimlikleri)
+    hour: 10.0, // 10:00 — parlak güneşli sabah
     startingTroops: [
       { id: 'demir_acemi', count: 4, xp: 0 },
       { id: 'bozkir_eri', count: 2, xp: 0 },
+      { id: 'vadi_milisi', count: 2, xp: 0 },
     ],
   },
 
-  // Atmosfer & Sis (Dark Fantasy paleti)
+  // Aydınlık & Ferah Orta Çağ Atmosferi (Güneşli Calradia hissi)
   atmosphere: {
-    fogColor: 0x111822,
-    fogDensity: 0.0044,
-    skyDayColor: 0x212d3d,
-    skyNightColor: 0x0b1018,
-    ambientColor: 0x7a90ab,
-    moonlightColor: 0xaec6e6,
-    sunlightColor: 0xebd0a7,
+    fogColor: 0x9ec0d9,
+    fogDensity: 0.0021,
+    skyDayColor: 0x7eb0d8,
+    skyNightColor: 0x243652,
+    ambientColor: 0xd6ebff,
+    ambientGroundColor: 0x5c6e49,
+    moonlightColor: 0xb7d1f2,
+    sunlightColor: 0xfff3d6,
   },
 
-  // Harita üzerinde yürüyüş, zaman ve hayatta kalma dengesi
+  // Harita yürüyüş, zaman ve hayatta kalma dengesi
   gameplay: {
-    playerMoveSpeed: 14.0,     // birim / saniye
-    hoursPerMoveSecond: 0.42,  // hareket ederken saat akış hızı
-    hoursPerWaitSecond: 1.65,  // "Bekle" modunda saat akış hızı
-    settlementInteractRadius: 9.5,
-    foodPerSoldierPerDay: 0.48,
-    cursedMoraleLossPerHour: 1.15,
-    starvationMoraleLossPerHour: 1.6,
-    eventCooldownHours: 10,
+    playerMoveSpeed: 16.5,
+    hoursPerMoveSecond: 0.38,
+    hoursPerWaitSecond: 1.65,
+    settlementInteractRadius: 10.0,
+    foodPerSoldierPerDay: 0.45,
+    cursedMoraleLossPerHour: 1.0,
+    starvationMoraleLossPerHour: 1.5,
+    eventCooldownHours: 11,
   },
 };
 
 /**
- * Şehirler ve Köyler
- * Dev Modu'nu açıp haritaya dokunarak (x, z) değerlerini kolayca kopyalayabilirsiniz.
+ * 6 Şehir + 5 Köy (Toplam 11 Yerleşim)
+ * Dev Modu ile koordinatları dilediğiniz gibi güncelleyebilirsiniz.
  */
 export const SETTLEMENTS = [
+  // --- ŞEHİRLER (6) ---
   {
     id: 'karakale',
     name: 'Karakale',
-    type: 'city', // 'city' | 'village'
+    type: 'city',
     cultureId: 'demir_yemin',
-    x: -44,
-    z: -18,
-    radius: 7.5,
-    bannerColor: '#8c2d2d',
+    x: -74,
+    z: -24,
+    radius: 7.8,
+    bannerColor: '#9e2e2e',
     description:
-      'Kül dağlarının eteğinde yükselen siyah bazalt surlu demirci başkenti. Meşaleleri sisin içinde hiç sönmez.',
+      'Batı dağ geçidine hâkim güçlü bazalt kale. Çelik ocakları gün boyu tüter, ağır zırhlı piyadeleriyle ünlüdür.',
     produces: ['demir', 'silah'],
-    demands: ['tahil', 'baharat', 'kurk'],
-    garrisonSize: 140,
+    demands: ['tahil', 'baharat', 'sarap'],
+    garrisonSize: 150,
   },
   {
     id: 'sisliman',
     name: 'Sisliman',
     type: 'city',
     cultureId: 'gri_yelken',
-    x: 48,
-    z: 24,
-    radius: 7.5,
-    bannerColor: '#3a627a',
+    x: 84,
+    z: 10,
+    radius: 7.8,
+    bannerColor: '#2d6a8f',
     description:
-      'Soğuk kuzey denizinin puslu ticaret limanı. Kaçakçılar, paralı askerler ve tuzlu rüzgârların şehri.',
+      'Doğu denizinin canlı ticaret limanı. Rıhtımları tuz, balık ve uzak diyarlardan gelen baharatlarla dolup taşar.',
     produces: ['tuz', 'balik', 'baharat'],
     demands: ['demir', 'kereste', 'kurk'],
-    garrisonSize: 115,
+    garrisonSize: 125,
   },
   {
     id: 'kizilhisar',
     name: 'Kızılhisar',
     type: 'city',
     cultureId: 'bozkir_beyligi',
-    x: 10,
-    z: -38,
-    radius: 7.5,
-    bannerColor: '#a86a28',
+    x: 34,
+    z: -56,
+    radius: 7.8,
+    bannerColor: '#c4782b',
     description:
-      'Kızıl kayalıklar üzerine kurulu eski sınır kalesi. Süvari akınlarına karşı hâlâ ayakta duran son kale.',
+      'Güneşli kızıl kayalıkların tepesindeki bozkır başkenti. Hızlı süvarileri ve deri ustalarıyla tanınır.',
     produces: ['at', 'deri', 'kurk'],
-    demands: ['tahil', 'tuz', 'silah'],
+    demands: ['tahil', 'tuz', 'silah', 'ipek'],
+    garrisonSize: 135,
+  },
+  {
+    id: 'gunesli_kent',
+    name: 'Güneşlikent',
+    type: 'city',
+    cultureId: 'altin_vadi',
+    x: -18,
+    z: 58,
+    radius: 8.2,
+    bannerColor: '#c9972e',
+    description:
+      'Altın Vadi’nin bereketli bağları ve beyaz taşlı kuleleriyle parlayan güney başkenti. Şövalyeler ve zengin tüccarlar burada buluşur.',
+    produces: ['tahil', 'sarap', 'ipek'],
+    demands: ['demir', 'kurk', 'silah'],
+    garrisonSize: 160,
+  },
+  {
+    id: 'ayazkale',
+    name: 'Ayazkale',
+    type: 'city',
+    cultureId: 'kuzey_ocagi',
+    x: -44,
+    z: -74,
+    radius: 7.8,
+    bannerColor: '#3e7a78',
+    description:
+      'Kuzeyin yüksek çam yaylalarında kurulu karlı hisar. Kış kürkü ve kaliteli kerestenin en ucuz adresidir.',
+    produces: ['kurk', 'kereste'],
+    demands: ['sarap', 'baharat', 'tahil'],
     garrisonSize: 130,
   },
+  {
+    id: 'zumrut_liman',
+    name: 'Zümrüt Liman',
+    type: 'city',
+    cultureId: 'gri_yelken',
+    x: 68,
+    z: 64,
+    radius: 7.8,
+    bannerColor: '#2c7d63',
+    description:
+      'Turkuaz koyun kıyısında kurulmuş güneydoğu ipek ve baharat limanı. Deniz kervanlarının uğrak noktasıdır.',
+    produces: ['ipek', 'baharat', 'balik'],
+    demands: ['kereste', 'demir', 'at'],
+    garrisonSize: 120,
+  },
+
+  // --- KÖYLER (5) ---
   {
     id: 'yitik_koy',
     name: 'Yitik Köy',
     type: 'village',
     cultureId: 'demir_yemin',
-    x: -24,
-    z: 18,
-    radius: 5.0,
-    bannerColor: '#7a5a3a',
+    x: -38,
+    z: 16,
+    radius: 5.2,
+    bannerColor: '#8c5d38',
     parentCityId: 'karakale',
     description:
-      'Bataklık kıyısındaki yoksul ama dirençli çiftçi yerleşimi. Ucuza erzak ve acemi nefer bulunabilir.',
+      'Yeşil nehir kıyısındaki dirençli çiftçi yerleşimi. Ucuza erzak, tahıl ve acemi nefer bulunabilir.',
     produces: ['tahil', 'kereste'],
     demands: ['tuz', 'demir'],
-    garrisonSize: 22,
+    garrisonSize: 24,
   },
   {
     id: 'kul_ovasi',
     name: 'Kül Ovası',
     type: 'village',
     cultureId: 'bozkir_beyligi',
-    x: 34,
-    z: -12,
-    radius: 5.0,
-    bannerColor: '#8d6536',
+    x: 42,
+    z: -14,
+    radius: 5.2,
+    bannerColor: '#a67238',
     parentCityId: 'kizilhisar',
     description:
-      'Rüzgârlı çorak tepelerde kurulmuş çoban köyü. Geceleri kuzeydeki lanetli sisten kurt ulumaları duyulur.',
-    produces: ['kurk', 'tahil'],
+      'Geniş rüzgârlı ovalarda kurulu çoban köyü. Kaliteli deri ve kürk üretir.',
+    produces: ['kurk', 'deri'],
     demands: ['tuz', 'silah'],
-    garrisonSize: 18,
+    garrisonSize: 20,
+  },
+  {
+    id: 'basak_koyu',
+    name: 'Başak Köyü',
+    type: 'village',
+    cultureId: 'altin_vadi',
+    x: 16,
+    z: 42,
+    radius: 5.2,
+    bannerColor: '#b58d35',
+    parentCityId: 'gunesli_kent',
+    description:
+      'Altın başak tarlaları ve üzüm bağlarıyla çevrili huzurlu vadi köyü. Tahıl ve şarap ucuzdur.',
+    produces: ['tahil', 'sarap'],
+    demands: ['demir', 'tuz'],
+    garrisonSize: 26,
+  },
+  {
+    id: 'camlik_yurdu',
+    name: 'Çamlık Yurdu',
+    type: 'village',
+    cultureId: 'kuzey_ocagi',
+    x: -10,
+    z: -48,
+    radius: 5.2,
+    bannerColor: '#487366',
+    parentCityId: 'ayazkale',
+    description:
+      'Gür kuzey çam ormanlarının ortasındaki oduncu köyü. Baltalı kuzey acemileri burada yetişir.',
+    produces: ['kereste', 'kurk'],
+    demands: ['tahil', 'sarap'],
+    garrisonSize: 22,
+  },
+  {
+    id: 'tuz_burnu',
+    name: 'Tuz Burnu',
+    type: 'village',
+    cultureId: 'gri_yelken',
+    x: 86,
+    z: 38,
+    radius: 5.2,
+    bannerColor: '#3a728a',
+    parentCityId: 'sisliman',
+    description:
+      'Güneşli sahil tuzlaları ve balıkçı tekneleriyle geçinen kıyı köyü.',
+    produces: ['tuz', 'balik'],
+    demands: ['kereste', 'tahil'],
+    garrisonSize: 20,
   },
 ];
 
 /**
- * Lanetli Bölgeler (Dark Fantasy harita tehlikeleri)
- * Faz 1'de görsel sis/aura ve bölge uyarısı olarak haritada yer alır;
- * Faz 2'de moral düşüşü ve karanlık seçim kartlarını tetikleyecektir.
+ * Tehlike / Sisli Gizem Bölgeleri (Keşif ve olay kartları tetikler)
  */
 export const CURSED_ZONES = [
   {
     id: 'aglayan_bataklik',
     name: 'Ağlayan Bataklık',
-    x: -56,
-    z: 30,
-    radius: 20,
-    curseIntensity: 1.2,
-    color: '#4e6e58',
-    description: 'Eski savaşların kemiklerini yutan, soluk yeşil sisle kaplı çürük topraklar.',
+    x: -96,
+    z: 48,
+    radius: 24,
+    curseIntensity: 1.15,
+    color: '#4e8a6c',
+    description: 'Eski savaşların kalıntılarını saklayan, zümrüt sisli gizemli bataklık.',
   },
   {
     id: 'kul_yarigi',
     name: 'Kül Yarığı',
-    x: 62,
-    z: -32,
-    radius: 22,
-    curseIntensity: 1.6,
-    color: '#7a3529',
-    description: 'Gökyüzünün karardığı, pusulanın şaştığı lanetli volkanik yarık.',
+    x: 96,
+    z: -56,
+    radius: 25,
+    curseIntensity: 1.45,
+    color: '#a84b36',
+    description: 'Kızıl kayalıkların ardındaki sıcak dumanlı kanyon. Nadir silahlar saklar.',
   },
 ];

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=4">
 
   <script type="importmap">
     {
@@ -26,7 +26,7 @@
 </head>
 <body>
   <main id="app" aria-label="Tahastan Oyun Alanı">
-    <h1 class="sr-only">Tahastan — Dark Fantasy Strateji Haritası</h1>
+    <h1 class="sr-only">Tahastan — Strateji Haritası ve 3D Savaş Arenası</h1>
 
     <!-- 3D WebGL Kanvas Katmanı -->
     <div id="canvas-container"></div>
@@ -48,7 +48,7 @@
           <div class="time-main">
             <span id="hud-day">Gün 1</span>
             <span class="sep">·</span>
-            <span id="hud-clock">08:30</span>
+            <span id="hud-clock">10:00</span>
           </div>
           <div class="time-sub">
             <span id="hud-phase">Gündüz</span>
@@ -61,23 +61,26 @@
       <div class="hud-group hud-stats" aria-label="Birlik Durumu">
         <div class="stat-pill" title="Altın">
           <span class="stat-icon stat-icon--gold">◆</span>
-          <span class="stat-val" id="hud-gold">260</span>
+          <span class="stat-val" id="hud-gold">300</span>
         </div>
         <div class="stat-pill" title="Birlik Sayısı">
           <span class="stat-icon stat-icon--party">⚔</span>
-          <span class="stat-val" id="hud-party">6/20</span>
+          <span class="stat-val" id="hud-party">8/24</span>
         </div>
         <div class="stat-pill" id="stat-food-pill" title="Erzak">
           <span class="stat-icon stat-icon--food">🍞</span>
-          <span class="stat-val" id="hud-food">24</span>
+          <span class="stat-val" id="hud-food">28</span>
         </div>
         <div class="stat-pill" id="stat-morale-pill" title="Moral">
           <span class="stat-icon stat-icon--morale">⚑</span>
-          <span class="stat-val" id="hud-morale">84%</span>
+          <span class="stat-val" id="hud-morale">88%</span>
         </div>
       </div>
 
       <div class="hud-group hud-actions">
+        <button id="btn-sound-toggle" class="icon-btn" type="button" title="Ses Aç / Kapat">
+          <span id="sound-icon">🔊</span>
+        </button>
         <button id="btn-dev-toggle" class="icon-btn" type="button" aria-pressed="false" title="Geliştirici Modu">
           <span>🛠</span>
           <span class="btn-label">Dev</span>
@@ -111,10 +114,11 @@
         <button id="btn-dev-map-reset" class="dev-btn hidden" type="button">↩ Varsayılan</button>
         <button id="btn-dev-grid" class="dev-btn" type="button" aria-pressed="false"># Izgara</button>
         <button id="btn-dev-decor" class="dev-btn" type="button" aria-pressed="true">🌲 3D Dekor</button>
+        <button id="btn-dev-test-arena" class="dev-btn dev-btn--accent" type="button">⚔ 3D Arena</button>
         <button id="btn-dev-reset-save" class="dev-btn dev-btn--danger" type="button">↺ Sıfırla</button>
       </div>
 
-      <div id="dev-map-status" class="dev-map-status">Aktif Harita: Prosedürel Yedek Harita</div>
+      <div id="dev-map-status" class="dev-map-status">Aktif Harita: Geniş Aydınlık Harita (320×220)</div>
     </aside>
 
     <!-- Alt Başparmak Kontrolleri -->
@@ -304,6 +308,6 @@
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./src/main.js?v=4"></script>
 </body>
 </html>

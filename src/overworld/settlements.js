@@ -4,24 +4,24 @@
  */
 
 import * as THREE from 'three';
-import { SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js';
-import { CULTURES } from '../../data/culturesData.js';
+import { SETTLEMENTS, CURSED_ZONES } from '../../data/worldData.js?v=4';
+import { CULTURES } from '../../data/culturesData.js?v=4';
 
 export function createWorldEntities(scene, labelsContainer, { onSelectSettlement }) {
   const settlementObjects = [];
   const cursedZoneObjects = [];
   const torchLights = [];
 
-  // Paylaşılan düşük poligonlu materyaller (mobil performans için)
-  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3b3d42, roughness: 0.9, flatShading: true });
-  const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x241d1c, roughness: 0.85, flatShading: true });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x4d3826, roughness: 0.92, flatShading: true });
-  const thatchMat = new THREE.MeshStandardMaterial({ color: 0x6b583d, roughness: 0.95, flatShading: true });
-  const emberMat = new THREE.MeshBasicMaterial({ color: 0xff9a3c });
+  // Paylaşılan düşük poligonlu aydınlık orta çağ materyalleri
+  const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8e8b84, roughness: 0.85, flatShading: true });
+  const darkRoofMat = new THREE.MeshStandardMaterial({ color: 0x6b3a30, roughness: 0.82, flatShading: true });
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x876242, roughness: 0.9, flatShading: true });
+  const thatchMat = new THREE.MeshStandardMaterial({ color: 0xc2a163, roughness: 0.92, flatShading: true });
+  const emberMat = new THREE.MeshBasicMaterial({ color: 0xffa842 });
   const shadowDiscMat = new THREE.MeshBasicMaterial({
-    color: 0x050608,
+    color: 0x162018,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.36,
     depthWrite: false,
   });
 

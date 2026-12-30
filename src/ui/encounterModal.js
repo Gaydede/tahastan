@@ -3,7 +3,7 @@
  * Faz 3'te "Çarpışmaya Gir" butonu doğrudan 3D Savaş Arenası'nı açacaktır.
  */
 
-import { GOODS } from '../../data/goodsData.js';
+import { GOODS } from '../../data/goodsData.js?v=4';
 import {
   getPartyCount,
   getPartyCombatPower,

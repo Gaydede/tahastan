@@ -69,8 +69,11 @@ export function createBattleControls({
     joystickEl.classList.remove('is-active', 'is-sprinting');
   }
 
+  let lastTouchTs = 0;
+
   // --- SOL JOYSTICK (TOUCH + MOUSE) ---
   function onJoyTouchStart(e) {
+    lastTouchTs = performance.now();
     e.preventDefault();
     if (joyTouchId !== null) return;
     const t = e.changedTouches[0];
@@ -84,7 +87,7 @@ export function createBattleControls({
   }
 
   function onJoyMouseDown(e) {
-    if (e.button !== 0) return;
+    if (performance.now() - lastTouchTs < 600 || e.button !== 0) return;
     e.preventDefault();
     const rect = joystickEl.getBoundingClientRect();
     joyCenterX = rect.left + rect.width * 0.5;
@@ -96,6 +99,7 @@ export function createBattleControls({
 
   // --- SAĞ EKRAN KAMERA SÜRÜKLEME (TOUCH-LOOK + MOUSE) ---
   function onLookTouchStart(e) {
+    lastTouchTs = performance.now();
     e.preventDefault();
     if (lookTouchId !== null) return;
     const t = e.changedTouches[0];
@@ -106,7 +110,7 @@ export function createBattleControls({
   }
 
   function onLookMouseDown(e) {
-    if (e.button !== 0) return;
+    if (performance.now() - lastTouchTs < 600 || e.button !== 0) return;
     lookMouseDown = true;
     lastLookX = e.clientX;
     lastLookY = e.clientY;
@@ -130,6 +134,7 @@ export function createBattleControls({
   }
 
   function onWindowTouchEnd(e) {
+    lastTouchTs = performance.now();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (t.identifier === joyTouchId) {
@@ -168,19 +173,21 @@ export function createBattleControls({
 
   // --- SALDIRI & BLOK BUTONLARI ---
   function onAttackTouch(e) {
+    lastTouchTs = performance.now();
     e.preventDefault();
     e.stopPropagation();
     onAttack?.();
   }
 
   function onAttackMouse(e) {
-    if (e.button !== 0) return;
+    if (performance.now() - lastTouchTs < 600 || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     onAttack?.();
   }
 
   function onBlockTouchStart(e) {
+    lastTouchTs = performance.now();
     e.preventDefault();
     e.stopPropagation();
     const t = e.changedTouches[0];
@@ -190,7 +197,7 @@ export function createBattleControls({
   }
 
   function onBlockMouseDown(e) {
-    if (e.button !== 0) return;
+    if (performance.now() - lastTouchTs < 600 || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     blockMouseDown = true;

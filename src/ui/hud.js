@@ -2,9 +2,10 @@
  * TAHASTAN - Mobil Arayüz (HUD), Bekle Butonu, Tam Ekran ve Durum Uyarıları
  */
 
-import { TROOPS } from '../../data/troopsData.js';
+import { TROOPS } from '../../data/troopsData.js?v=4';
 import { XP_PER_UPGRADE, getPartyCount } from '../core/state.js';
 import { formatClock, getDayPhaseLabel } from '../core/timeSystem.js';
+import { sound } from '../core/audio.js';
 
 export function createHUD(state, { onCenterParty }) {
   const elTimeBox = document.getElementById('hud-time-box');
@@ -24,6 +25,8 @@ export function createHUD(state, { onCenterParty }) {
   const elZoneBanner = document.getElementById('zone-banner');
   const elToast = document.getElementById('toast');
 
+  const btnSound = document.getElementById('btn-sound-toggle');
+  const elSoundIcon = document.getElementById('sound-icon');
   const btnFullscreen = document.getElementById('btn-fullscreen');
   const elFullscreenIcon = document.getElementById('fullscreen-icon');
   const btnCenter = document.getElementById('btn-center-party');
@@ -37,6 +40,19 @@ export function createHUD(state, { onCenterParty }) {
   const btnDismissOrientation = document.getElementById('btn-dismiss-orientation');
 
   let toastTimer = null;
+
+  function syncSoundIcon() {
+    if (elSoundIcon) {
+      elSoundIcon.textContent = sound.isMuted() ? '🔇' : '🔊';
+    }
+  }
+  syncSoundIcon();
+
+  btnSound?.addEventListener('click', () => {
+    const muted = sound.toggleMute();
+    syncSoundIcon();
+    showToast(muted ? '🔇 Ses efektleri kapatıldı.' : '🔊 Ses efektleri açıldı.', 1500);
+  });
 
   function showToast(message, durationMs = 2600) {
     elToast.textContent = message;

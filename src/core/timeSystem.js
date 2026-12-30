@@ -4,7 +4,7 @@
  * oyuncu durduğunda zaman tamamen durur.
  */
 
-import { WORLD_CONFIG } from '../../data/worldData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
 
 export function updateTimeSystem(state, dt) {
   const { hoursPerMoveSecond, hoursPerWaitSecond } = WORLD_CONFIG.gameplay;

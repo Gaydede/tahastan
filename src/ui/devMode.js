@@ -5,7 +5,7 @@
  * - Izgara ve 3D Harita Dekorunu tek dokunuşla açıp kapatır
  */
 
-export function createDevMode(state, { terrain, pawn, showToast, onResetSave }) {
+export function createDevMode(state, { terrain, pawn, showToast, onResetSave, onTestArena }) {
   const btnToggle = document.getElementById('btn-dev-toggle');
   const panel = document.getElementById('dev-panel');
   const coordOutput = document.getElementById('dev-coord-output');
@@ -14,6 +14,7 @@ export function createDevMode(state, { terrain, pawn, showToast, onResetSave }) 
   const btnMapReset = document.getElementById('btn-dev-map-reset');
   const btnGrid = document.getElementById('btn-dev-grid');
   const btnDecor = document.getElementById('btn-dev-decor');
+  const btnTestArena = document.getElementById('btn-dev-test-arena');
   const btnResetSave = document.getElementById('btn-dev-reset-save');
   const mapStatus = document.getElementById('dev-map-status');
 
@@ -74,7 +75,7 @@ export function createDevMode(state, { terrain, pawn, showToast, onResetSave }) 
 
   btnMapReset.addEventListener('click', () => {
     terrain.resetToDefaultMap();
-    mapStatus.textContent = 'Aktif Harita: Varsayılan Harita';
+    mapStatus.textContent = 'Aktif Harita: Geniş Aydınlık Harita (320×220)';
     btnMapReset.classList.add('hidden');
     showToast('Varsayılan haritaya dönüldü.');
   });
@@ -89,6 +90,11 @@ export function createDevMode(state, { terrain, pawn, showToast, onResetSave }) 
     state.dev.showDecor = !state.dev.showDecor;
     terrain.setDecorVisible(state.dev.showDecor);
     btnDecor.setAttribute('aria-pressed', String(state.dev.showDecor));
+  });
+
+  btnTestArena?.addEventListener('click', () => {
+    setEnabled(false);
+    onTestArena?.();
   });
 
   btnResetSave.addEventListener('click', () => {

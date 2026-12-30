@@ -2,10 +2,10 @@
  * TAHASTAN - Yerleşim Ekonomisi, Dinamik Ticaret, Asker Toplama ve Dinlenme
  */
 
-import { SETTLEMENTS } from '../../data/worldData.js';
-import { CULTURES } from '../../data/culturesData.js';
-import { GOODS } from '../../data/goodsData.js';
-import { TROOPS } from '../../data/troopsData.js';
+import { SETTLEMENTS } from '../../data/worldData.js?v=4';
+import { CULTURES } from '../../data/culturesData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=4';
+import { TROOPS } from '../../data/troopsData.js?v=4';
 
 export function createAllSettlementsRuntime() {
   const runtime = {};

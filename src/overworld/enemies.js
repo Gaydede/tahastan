@@ -4,8 +4,8 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js';
-import { ENEMY_TEMPLATES, ENEMY_SPAWNS } from '../../data/enemiesData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { ENEMY_TEMPLATES, ENEMY_SPAWNS } from '../../data/enemiesData.js?v=4';
 import { getPartyCombatPower } from '../core/state.js';
 
 export function createRoamingEnemies(scene, labelsContainer, { onSelectEnemy, onCollideEnemy }) {

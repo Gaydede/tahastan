@@ -2,8 +2,8 @@
  * TAHASTAN - Merkezi Oyun Durumu (Faz 2: Birlik, Kargo, Ekonomi & Hayatta Kalma)
  */
 
-import { WORLD_CONFIG } from '../../data/worldData.js';
-import { TROOPS } from '../../data/troopsData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
+import { TROOPS } from '../../data/troopsData.js?v=4';
 import { loadGameState, saveGameState, clearGameState } from './storage.js';
 import { createAllSettlementsRuntime } from './economy.js';
 
@@ -37,8 +37,8 @@ export function createInitialState() {
     morale: saved?.morale ?? init.morale,
     captainHp: saved?.captainHp ?? init.captainHp,
     maxCaptainHp: saved?.maxCaptainHp ?? init.maxCaptainHp,
-    maxPartySize: saved?.maxPartySize ?? init.maxPartySize,
-    maxCargo: saved?.maxCargo ?? init.maxCargo,
+    maxPartySize: Math.max(init.maxPartySize, saved?.maxPartySize ?? 0),
+    maxCargo: Math.max(init.maxCargo, saved?.maxCargo ?? 0),
 
     day: saved?.day ?? init.day,
     hour: saved?.hour ?? init.hour,

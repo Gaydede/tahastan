@@ -1,9 +1,9 @@
 /**
- * TAHASTAN - 3D Sahne, Karanlık Fantezi Işıklandırma ve Mobil Performans
+ * TAHASTAN - Faz 4: Aydınlık, Ferah 3D Sahne & Gün/Gece Atmosferi
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
 import { getDaylightFactor } from '../core/timeSystem.js';
 
 export function createOverworldScene(container) {
@@ -20,63 +20,63 @@ export function createOverworldScene(container) {
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
 
-  const camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 420);
+  const camera = new THREE.PerspectiveCamera(46, width / height, 0.5, 560);
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
   });
-  // Mobil GPU koruması: devicePixelRatio üst sınırı 1.5
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.setSize(width, height);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.28;
+  renderer.toneMappingExposure = 1.18;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   container.appendChild(renderer.domElement);
 
-  // Temel atmosferik ışıklar (hafif ve yüksek performanslı)
-  const hemiLight = new THREE.HemisphereLight(atmosphere.ambientColor, 0x2a2520, 1.35);
+  // Ferah gökyüzü + güneş ışığı (mobil yüksek performanslı)
+  const hemiLight = new THREE.HemisphereLight(
+    atmosphere.ambientColor,
+    atmosphere.ambientGroundColor || 0x5c6e49,
+    1.45
+  );
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(atmosphere.sunlightColor, 1.75);
-  dirLight.position.set(45, 78, 35);
+  const dirLight = new THREE.DirectionalLight(atmosphere.sunlightColor, 2.05);
+  dirLight.position.set(60, 95, 45);
   scene.add(dirLight);
 
-  // Havada yavaşça süzülen karanlık fantezi kül/kor parçacıkları (çok hafif)
-  const ashParticles = createAtmosphericAsh(scene);
+  // Havada süzülen hafif altın güneş tozları
+  const sunMotes = createSunlitMotes(scene);
 
   const dayColor = new THREE.Color(atmosphere.sunlightColor);
   const nightColor = new THREE.Color(atmosphere.moonlightColor);
   const tempSky = new THREE.Color();
 
   function updateAtmosphere(hourFloat, elapsed) {
-    const daylight = getDaylightFactor(hourFloat);
+    // Aydınlık aura için taban parlaklığı yüksek tut (gece bile net ve okunaklı)
+    const rawDay = getDaylightFactor(hourFloat);
+    const daylight = 0.35 + rawDay * 0.65;
 
-    // Gökyüzü ve sis tonunu günün saatine göre yumuşakça harmanla
-    tempSky.copy(skyNight).lerp(skyDay, daylight * 0.78);
+    tempSky.copy(skyNight).lerp(skyDay, daylight);
     scene.background.copy(tempSky);
-    scene.fog.color.copy(tempSky);
+    scene.fog.color.copy(tempSky).lerp(fogBase, 0.3);
 
-    // Gece sis hafifçe yoğunlaşır
-    scene.fog.density = atmosphere.fogDensity * (1.16 - daylight * 0.22);
+    scene.fog.density = atmosphere.fogDensity * (1.12 - rawDay * 0.2);
 
-    // Işık yoğunluğu ve rengi (Gündüz soluk kehribar, Gece soğuk ay ışığı)
-    hemiLight.intensity = 0.82 + daylight * 0.92;
-    dirLight.intensity = 0.92 + daylight * 1.35;
+    hemiLight.intensity = 1.05 + rawDay * 0.65;
+    dirLight.intensity = 1.25 + rawDay * 1.15;
     dirLight.color.copy(nightColor).lerp(dayColor, daylight);
 
-    // Güneş / Ay açısını hafifçe kaydır
     const angle = ((hourFloat - 6) / 24) * Math.PI * 2;
     dirLight.position.set(
-      Math.cos(angle) * 65,
-      48 + Math.sin(angle) * 24,
-      Math.sin(angle) * 45 + 20
+      Math.cos(angle) * 85,
+      62 + Math.sin(angle) * 28,
+      Math.sin(angle) * 60 + 25
     );
 
-    // Kül parçacıklarını yavaşça sürükle
-    ashParticles.update(elapsed);
+    sunMotes.update(elapsed);
   }
 
   function resize() {
@@ -97,29 +97,29 @@ export function createOverworldScene(container) {
   };
 }
 
-function createAtmosphericAsh(scene) {
-  const count = 72;
+function createSunlitMotes(scene) {
+  const count = 64;
   const positions = new Float32Array(count * 3);
   const speeds = new Float32Array(count);
 
-  const halfW = WORLD_CONFIG.width * 0.55;
-  const halfH = WORLD_CONFIG.height * 0.55;
+  const halfW = WORLD_CONFIG.width * 0.5;
+  const halfH = WORLD_CONFIG.height * 0.5;
 
   for (let i = 0; i < count; i++) {
     positions[i * 3] = (Math.random() - 0.5) * halfW * 2;
-    positions[i * 3 + 1] = 2 + Math.random() * 24;
+    positions[i * 3 + 1] = 3 + Math.random() * 24;
     positions[i * 3 + 2] = (Math.random() - 0.5) * halfH * 2;
-    speeds[i] = 0.25 + Math.random() * 0.55;
+    speeds[i] = 0.2 + Math.random() * 0.45;
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
 
   const material = new THREE.PointsMaterial({
-    color: 0xd9a86c,
-    size: 0.55,
+    color: 0xfff0c2,
+    size: 0.65,
     transparent: true,
-    opacity: 0.45,
+    opacity: 0.5,
     depthWrite: false,
   });
 
@@ -130,9 +130,9 @@ function createAtmosphericAsh(scene) {
     update(elapsed) {
       const posAttr = geometry.attributes.position;
       for (let i = 0; i < count; i++) {
-        let y = posAttr.getY(i) + speeds[i] * 0.015;
-        let x = posAttr.getX(i) + Math.sin(elapsed * 0.4 + i) * 0.012;
-        if (y > 26) y = 1.5;
+        let y = posAttr.getY(i) + speeds[i] * 0.012;
+        let x = posAttr.getX(i) + Math.sin(elapsed * 0.35 + i) * 0.015;
+        if (y > 28) y = 2.0;
         posAttr.setXY(i, x, y);
       }
       posAttr.needsUpdate = true;

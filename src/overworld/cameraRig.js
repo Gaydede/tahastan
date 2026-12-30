@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { WORLD_CONFIG } from '../../data/worldData.js';
+import { WORLD_CONFIG } from '../../data/worldData.js?v=4';
 
 export function createCameraRig(camera, domElement, { onTap }) {
   const halfW = WORLD_CONFIG.width * 0.48;
@@ -17,10 +17,10 @@ export function createCameraRig(camera, domElement, { onTap }) {
   const target = new THREE.Vector3(WORLD_CONFIG.startPosition.x, 0, WORLD_CONFIG.startPosition.z);
   const desiredTarget = target.clone();
 
-  let distance = 58;
-  let desiredDistance = 58;
-  const minDistance = 22;
-  const maxDistance = 138;
+  let distance = 68;
+  let desiredDistance = 68;
+  const minDistance = 24;
+  const maxDistance = 185;
 
   let azimuth = 0.0;
   let desiredAzimuth = 0.0;

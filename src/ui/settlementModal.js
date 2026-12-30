@@ -2,9 +2,9 @@
  * TAHASTAN - Mobil Yerleşim Menüsü (Asker Toplama, Pazar/Ticaret, Dinlenme, Bilgi)
  */
 
-import { CULTURES } from '../../data/culturesData.js';
-import { GOODS } from '../../data/goodsData.js';
-import { TROOPS } from '../../data/troopsData.js';
+import { CULTURES } from '../../data/culturesData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=4';
+import { TROOPS } from '../../data/troopsData.js?v=4';
 import {
   getPartyCount,
   getCargoCount,
@@ -19,6 +19,7 @@ import {
   getRestOffer,
 } from '../core/economy.js';
 import { saveGameState } from '../core/storage.js';
+import { sound } from '../core/audio.js';
 
 export function createSettlementModal(state, { showToast, onTimeJump, onStateChange }) {
   const modal = document.getElementById('settlement-modal');
@@ -160,6 +161,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
     state.gold -= qty * cost;
     rec.count -= qty;
     addTroops(state, troopId, qty);
+    sound.playCoin();
     saveGameState(state);
     onStateChange?.();
     showToast(`⚔ +${qty} ${def.name} birliğe katıldı!`);
@@ -247,6 +249,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       if (state.gold < rationCost) return;
       state.gold -= rationCost;
       state.food += 10;
+      sound.playCoin();
       saveGameState(state);
       onStateChange?.();
       showToast('🍞 +10 Erzak kumanyaya eklendi.');
@@ -281,6 +284,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       entry.stock -= actual;
       addGoodToInventory(state, goodId, actual, buyPrice);
       state.stats.tradesDone += 1;
+      sound.playCoin();
       showToast(`⚖ ${actual}× ${good.name} alındı (-${actual * buyPrice} Altın).`);
     } else {
       const owned = state.inventory[goodId]?.qty || 0;
@@ -290,6 +294,7 @@ export function createSettlementModal(state, { showToast, onTimeJump, onStateCha
       entry.stock += actual;
       state.gold += actual * sellPrice;
       state.stats.tradesDone += 1;
+      sound.playCoin();
       showToast(`💰 ${actual}× ${good.name} satıldı (+${actual * sellPrice} Altın).`);
     }
 

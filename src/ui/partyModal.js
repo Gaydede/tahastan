@@ -2,8 +2,8 @@
  * TAHASTAN - Birlik, Terfi (XP), Kargo/Envanter ve Mini Görev Rehberi Paneli
  */
 
-import { TROOPS } from '../../data/troopsData.js';
-import { GOODS } from '../../data/goodsData.js';
+import { TROOPS } from '../../data/troopsData.js?v=4';
+import { GOODS } from '../../data/goodsData.js?v=4';
 import {
   XP_PER_UPGRADE,
   getPartyCount,

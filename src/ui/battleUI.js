@@ -2,7 +2,7 @@
  * TAHASTAN - Faz 3: Mobil 3D Savaş Arayüzü (HUD, Emirler, Joystick/Butonlar & Ganimet Ekranı)
  */
 
-import { TROOPS } from '../../data/troopsData.js';
+import { TROOPS } from '../../data/troopsData.js?v=4';
 import { XP_PER_UPGRADE } from '../core/state.js';
 
 export function createBattleUI() {
